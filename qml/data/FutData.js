@@ -1290,69 +1290,235 @@ var leagues = [
     return { x: 0.50, y: 0.50 };
   }
 
-  function layoutPitchPlayers(starters) {
+  function parseFormationLines(formationStr) {
+    if (typeof formationStr !== "string" || formationStr.length > 32) return [];
+    var raw = formationStr.match(/\d+/g);
+    if (!raw || raw.length < 2 || raw.length > 6) return [];
+    var lines = [];
+    var sum = 0;
+    for (var i = 0; i < raw.length; i++) {
+      var n = parseInt(raw[i], 10);
+      if (!isFinite(n) || n < 1 || n > 6) return [];
+      lines.push(n);
+      sum += n;
+    }
+    return sum >= 8 && sum <= 10 ? lines : [];
+  }
+
+  function isGoalkeeperPlayer(player) {
+    if (!player) return false;
+    var abbr = String(player.positionAbbr || "").toUpperCase().trim();
+    var pos = String(player.position || "").toLowerCase().trim();
+    var fp = typeof player.formationPlace === "number" ? player.formationPlace : parseInt(player.formationPlace, 10);
+    return abbr === "G" || abbr === "GK" || pos.indexOf("goal") !== -1 || fp === 1;
+  }
+
+  function tacticalRoleTier(player) {
+    var abbr = String(player.positionAbbr || "").toUpperCase().trim();
+    var pos = String(player.position || "").toLowerCase().trim();
+    if (abbr === "LB" || abbr === "LWB" || abbr === "RB" || abbr === "RWB" || abbr === "CD-L" || abbr === "CD" || abbr === "CD-R" || abbr === "CB" || abbr === "D") return 1;
+    if (abbr === "DM" || abbr === "DM-L" || abbr === "DM-R" || abbr === "CDM") return 2;
+    if (abbr === "LM" || abbr === "RM" || abbr === "CM-L" || abbr === "CM" || abbr === "CM-R" || abbr === "M") return 3;
+    if (abbr === "AM-L" || abbr === "AM" || abbr === "AM-R" || abbr === "CAM" || abbr === "LW" || abbr === "RW" || abbr === "LF" || abbr === "RF") return 4;
+    if (abbr === "CF-L" || abbr === "CF" || abbr === "CF-R" || abbr === "ST" || abbr === "F") return 5;
+    if (pos.indexOf("wing-back") !== -1 || pos.indexOf("def") !== -1 || pos.indexOf("back") !== -1) return 1;
+    if (pos.indexOf("defensive mid") !== -1) return 2;
+    if (pos.indexOf("attacking mid") !== -1 || pos.indexOf("wing") !== -1) return 4;
+    if (pos.indexOf("mid") !== -1) return 3;
+    if (pos.indexOf("forw") !== -1 || pos.indexOf("striker") !== -1) return 5;
+    if (pos.indexOf("att") !== -1) return 4;
+    return 0;
+  }
+
+  function tacticalSideBias(player) {
+    var abbr = String(player.positionAbbr || "").toUpperCase().trim();
+    var pos = String(player.position || "").toLowerCase().trim();
+    if (abbr === "LB" || abbr === "LWB" || abbr === "LM" || abbr === "LW" || abbr === "LF") return -2.0;
+    if (abbr === "RB" || abbr === "RWB" || abbr === "RM" || abbr === "RW" || abbr === "RF") return 2.0;
+    if (abbr.endsWith("-L") || pos.indexOf("left") !== -1) return -1.0;
+    if (abbr.endsWith("-R") || pos.indexOf("right") !== -1) return 1.0;
+    return 0.0;
+  }
+
+  function rowXPositions(count, wideLine) {
+    if (count <= 1) return [0.50];
+    if (count === 2) return wideLine ? [0.32, 0.68] : [0.36, 0.64];
+    if (count === 3) return wideLine ? [0.18, 0.50, 0.82] : [0.22, 0.50, 0.78];
+    if (count === 4) return [0.14, 0.38, 0.62, 0.86];
+    if (count === 5) return [0.12, 0.31, 0.50, 0.69, 0.88];
+    var xs = [];
+    for (var i = 0; i < count; i++) {
+      xs.push(0.12 + (i / (count - 1)) * 0.76);
+    }
+    return xs;
+  }
+
+  function lineYPositions(numLines) {
+    if (numLines === 2) return [0.68, 0.24];
+    if (numLines === 3) return [0.72, 0.45, 0.16];
+    if (numLines === 4) return [0.74, 0.55, 0.35, 0.14];
+    if (numLines === 5) return [0.74, 0.59, 0.44, 0.29, 0.14];
+    var ys = [];
+    for (var i = 0; i < numLines; i++) {
+      ys.push(0.74 - (i / Math.max(1, numLines - 1)) * 0.58);
+    }
+    return ys;
+  }
+
+  function buildPitchEntry(pObj, coords) {
+    var sName = pObj.shortName || "";
+    if (sName === "" && pObj.name) {
+      var parts = pObj.name.trim().split(" ");
+      sName = parts[parts.length - 1];
+    }
+    return {
+      id: pObj.id || "",
+      name: pObj.name || "",
+      shortName: sName,
+      jersey: pObj.jersey || "",
+      position: pObj.position || "",
+      positionAbbr: pObj.positionAbbr || "",
+      formationPlace: pObj.formationPlace,
+      goals: pObj.goals || 0,
+      assists: pObj.assists || 0,
+      yellowCards: pObj.yellowCards || 0,
+      redCards: pObj.redCards || 0,
+      subbedOut: !!pObj.subbedOut,
+      subbedIn: !!pObj.subbedIn,
+      subMinute: pObj.subMinute || "",
+      subPartner: pObj.subPartner || "",
+      subDesc: pObj.subDesc || "",
+      rating: pObj.rating !== undefined ? pObj.rating : null,
+      ratingEstimated: !!pObj.ratingEstimated,
+      jerseyImage: pObj.jerseyImage || pObj.headshot || "",
+      headshot: pObj.headshot || "",
+      x: coords.x,
+      y: coords.y
+    };
+  }
+
+  function layoutPitchPlayers(formationOrStarters, maybeStarters) {
+    var formationStr = "";
+    var starters = formationOrStarters;
+    if (typeof formationOrStarters === "string" || maybeStarters !== undefined) {
+      formationStr = typeof formationOrStarters === "string" ? formationOrStarters : "";
+      starters = maybeStarters;
+    }
+
     // The collision solver is quadratic; soccer has at most eleven starters.
     if (!Array.isArray(starters) || starters.length > 11) return [];
-    var result = [];
+
+    var clean = [];
     for (var i = 0; i < starters.length; i++) {
       var pObj = starters[i];
       if (!pObj || typeof pObj !== "object" || Array.isArray(pObj)) continue;
-      var coords = getTacticalCoordinates(pObj);
-      var sName = pObj.shortName || "";
-      if (sName === "" && pObj.name) {
-        var parts = pObj.name.trim().split(" ");
-        sName = parts[parts.length - 1];
+      clean.push({ raw: pObj, idx: i });
+    }
+    if (clean.length === 0) return [];
+
+    var lines = parseFormationLines(formationStr);
+    var gkIdx = -1;
+    for (var gi = 0; gi < clean.length; gi++) {
+      if (isGoalkeeperPlayer(clean[gi].raw)) {
+        gkIdx = gi;
+        break;
       }
-      result.push({
-        name: pObj.name || "",
-        shortName: sName,
-        jersey: pObj.jersey || "",
-        position: pObj.position || "",
-        positionAbbr: pObj.positionAbbr || "",
-        formationPlace: pObj.formationPlace,
-        goals: pObj.goals || 0,
-        assists: pObj.assists || 0,
-        yellowCards: pObj.yellowCards || 0,
-        redCards: pObj.redCards || 0,
-        subbedOut: !!pObj.subbedOut,
-        subbedIn: !!pObj.subbedIn,
-        rating: pObj.rating !== undefined ? pObj.rating : null,
-        jerseyImage: pObj.jerseyImage || pObj.headshot || "",
-        headshot: pObj.headshot || "",
-        x: coords.x,
-        y: coords.y
+    }
+
+    var outfieldSum = 0;
+    for (var li = 0; li < lines.length; li++) outfieldSum += lines[li];
+
+    // Formation-driven grid placement when formation lines match the outfield starters
+    if (lines.length >= 2 && gkIdx !== -1 && (clean.length - 1) === outfieldSum) {
+      var result = [];
+      result.push(buildPitchEntry(clean[gkIdx].raw, { x: 0.50, y: 0.89 }));
+
+      var outfield = [];
+      for (var oi = 0; oi < clean.length; oi++) {
+        if (oi === gkIdx) continue;
+        var item = clean[oi];
+        var fp = typeof item.raw.formationPlace === "number" ? item.raw.formationPlace : parseInt(item.raw.formationPlace, 10);
+        outfield.push({
+          raw: item.raw,
+          idx: item.idx,
+          fp: isNaN(fp) ? (99 + item.idx) : fp,
+          tier: tacticalRoleTier(item.raw),
+          side: tacticalSideBias(item.raw)
+        });
+      }
+
+      // Order depth-first: explicit tactical tier when available, then ESPN formationPlace
+      outfield.sort(function(a, b) {
+        if (a.tier > 0 && b.tier > 0 && a.tier !== b.tier) return a.tier - b.tier;
+        if (a.fp !== b.fp) return a.fp - b.fp;
+        return a.idx - b.idx;
       });
+
+      var ys = lineYPositions(lines.length);
+      var cursor = 0;
+      for (var rowIdx = 0; rowIdx < lines.length; rowIdx++) {
+        var count = lines[rowIdx];
+        var rowPlayers = outfield.slice(cursor, cursor + count);
+        cursor += count;
+
+        rowPlayers.sort(function(a, b) {
+          if (a.side !== b.side) return a.side - b.side;
+          return a.fp !== b.fp ? (a.fp - b.fp) : (a.idx - b.idx);
+        });
+
+        var wideLine = rowIdx > 0 || count >= 4;
+        var xs = rowXPositions(rowPlayers.length, wideLine);
+        var baseY = ys[rowIdx];
+        for (var colIdx = 0; colIdx < rowPlayers.length; colIdx++) {
+          var rp = rowPlayers[colIdx];
+          var adjY = baseY;
+          var abbr = String(rp.raw.positionAbbr || "").toUpperCase().trim();
+          if (rowIdx === 0 && (abbr === "LWB" || abbr === "RWB")) {
+            adjY = Math.max(0.56, baseY - 0.05);
+          }
+          result.push(buildPitchEntry(rp.raw, { x: xs[colIdx], y: adjY }));
+        }
+      }
+      return result;
+    }
+
+    // Fallback coordinate placement + collision separation when formation string is absent or partial
+    var fallback = [];
+    for (var fi = 0; fi < clean.length; fi++) {
+      var fObj = clean[fi].raw;
+      var coords = getTacticalCoordinates(fObj);
+      fallback.push(buildPitchEntry(fObj, coords));
     }
 
     for (var pass = 0; pass < 6; pass++) {
-      for (var a = 0; a < result.length; a++) {
-        for (var b = a + 1; b < result.length; b++) {
-          var dx = Math.abs(result[a].x - result[b].x);
-          var dy = Math.abs(result[a].y - result[b].y);
+      for (var a = 0; a < fallback.length; a++) {
+        for (var b = a + 1; b < fallback.length; b++) {
+          var dx = Math.abs(fallback[a].x - fallback[b].x);
+          var dy = Math.abs(fallback[a].y - fallback[b].y);
           if (dy < 0.10 && dx < 0.18) {
             var neededX = (0.18 - dx) / 2;
-            if (result[a].x <= result[b].x) {
-              result[a].x = Math.max(0.12, result[a].x - neededX);
-              result[b].x = Math.min(0.88, result[b].x + neededX);
+            if (fallback[a].x <= fallback[b].x) {
+              fallback[a].x = Math.max(0.12, fallback[a].x - neededX);
+              fallback[b].x = Math.min(0.88, fallback[b].x + neededX);
             } else {
-              result[a].x = Math.min(0.88, result[a].x + neededX);
-              result[b].x = Math.max(0.12, result[b].x - neededX);
+              fallback[a].x = Math.min(0.88, fallback[a].x + neededX);
+              fallback[b].x = Math.max(0.12, fallback[b].x - neededX);
             }
             if (dy < 0.06) {
               var neededY = (0.06 - dy) / 2;
-              if (result[a].y <= result[b].y) {
-                result[a].y = Math.max(0.12, result[a].y - neededY);
-                result[b].y = Math.min(0.86, result[b].y + neededY);
+              if (fallback[a].y <= fallback[b].y) {
+                fallback[a].y = Math.max(0.12, fallback[a].y - neededY);
+                fallback[b].y = Math.min(0.86, fallback[b].y + neededY);
               } else {
-                result[a].y = Math.min(0.86, result[a].y + neededY);
-                result[b].y = Math.max(0.12, result[b].y - neededY);
+                fallback[a].y = Math.min(0.86, fallback[a].y + neededY);
+                fallback[b].y = Math.max(0.12, fallback[b].y - neededY);
               }
             }
           }
         }
       }
     }
-    return result;
+    return fallback;
   }
 
   function formatGroupedScorers(items, sanitizePlainText) {

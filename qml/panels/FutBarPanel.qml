@@ -3980,7 +3980,7 @@ Panel {
 
 
   function layoutPitchPlayers(formationStr, starters) {
-    return FutData.layoutPitchPlayers(starters)
+    return FutData.layoutPitchPlayers(formationStr, starters)
   }
 
   function ratingColor(r) {
@@ -5473,6 +5473,7 @@ Panel {
                 if (subInfo && subInfo.minute && subMinStr === "") subMinStr = subInfo.minute
 
                 var pItem = {
+                  id: athIdStr,
                   name: pName,
                   shortName: pShort,
                   jersey: pNum,

@@ -1731,187 +1731,111 @@ Column {
               border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
               border.width: 1
 
-              // Subtle transparent zone stripes (6 alternating stripes)
-              Column {
+              Canvas {
+                id: pitchCanvas
                 anchors.fill: parent
-                Repeater {
-                  model: 6
-                  Rectangle {
-                    width: pitchField.width
-                    height: pitchField.height / 6
-                    color: index % 2 === 0 ? "transparent" : Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.018)
+                readonly property color lineColor: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.22)
+                readonly property color stripeColor: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.022)
+                onLineColorChanged: requestPaint()
+                onStripeColorChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                  var ctx = getContext("2d")
+                  ctx.reset()
+                  if (width <= 20 || height <= 20) return
+
+                  var padX = Math.max(8, Math.round(width * 0.032))
+                  var padY = Math.max(10, Math.round(height * 0.025))
+                  var pw = width - padX * 2
+                  var ph = height - padY * 2
+                  var x0 = padX
+                  var y0 = padY
+                  var cx = x0 + pw / 2
+                  var cy = y0 + ph / 2
+
+                  // Mowing stripes clipped inside touchlines
+                  ctx.save()
+                  ctx.beginPath()
+                  ctx.rect(x0, y0, pw, ph)
+                  ctx.clip()
+                  var stripes = 8
+                  var sh = ph / stripes
+                  ctx.fillStyle = stripeColor.toString()
+                  for (var i = 0; i < stripes; i++) {
+                    if (i % 2 === 1) ctx.fillRect(x0, y0 + i * sh, pw, sh)
                   }
+                  ctx.restore()
+
+                  ctx.strokeStyle = lineColor.toString()
+                  ctx.fillStyle = lineColor.toString()
+                  ctx.lineWidth = 1.25
+
+                  // Touchlines & goal lines
+                  ctx.strokeRect(x0, y0, pw, ph)
+
+                  // Halfway line, center circle & center spot
+                  ctx.beginPath()
+                  ctx.moveTo(x0, cy)
+                  ctx.lineTo(x0 + pw, cy)
+                  ctx.stroke()
+
+                  var centerR = Math.min(pw, ph) * 0.135
+                  ctx.beginPath()
+                  ctx.arc(cx, cy, centerR, 0, Math.PI * 2)
+                  ctx.stroke()
+
+                  ctx.beginPath()
+                  ctx.arc(cx, cy, 2.5, 0, Math.PI * 2)
+                  ctx.fill()
+
+                  // Quarter-circle corner arcs
+                  var cornerR = Math.max(6, Math.min(14, pw * 0.03))
+                  var corners = [
+                    [x0, y0, 0, Math.PI / 2],
+                    [x0 + pw, y0, Math.PI / 2, Math.PI],
+                    [x0 + pw, y0 + ph, Math.PI, Math.PI * 1.5],
+                    [x0, y0 + ph, Math.PI * 1.5, Math.PI * 2]
+                  ]
+                  for (var ci = 0; ci < corners.length; ci++) {
+                    ctx.beginPath()
+                    ctx.arc(corners[ci][0], corners[ci][1], cornerR, corners[ci][2], corners[ci][3])
+                    ctx.stroke()
+                  }
+
+                  // Penalty boxes, 6-yard areas, goal frames, penalty spots & true D arcs
+                  var boxW = pw * 0.56
+                  var boxH = ph * 0.16
+                  var goalBoxW = pw * 0.27
+                  var goalBoxH = ph * 0.058
+                  var netW = pw * 0.13
+                  var netD = Math.max(4, padY * 0.45)
+                  var spotOffset = boxH * 0.68
+                  var cosTheta = Math.max(-1, Math.min(1, (boxH - spotOffset) / centerR))
+                  var theta = Math.acos(cosTheta)
+
+                  // Top goal end
+                  ctx.strokeRect(cx - boxW / 2, y0, boxW, boxH)
+                  ctx.strokeRect(cx - goalBoxW / 2, y0, goalBoxW, goalBoxH)
+                  ctx.strokeRect(cx - netW / 2, y0 - netD, netW, netD)
+                  ctx.beginPath()
+                  ctx.arc(cx, y0 + spotOffset, 2.2, 0, Math.PI * 2)
+                  ctx.fill()
+                  ctx.beginPath()
+                  ctx.arc(cx, y0 + spotOffset, centerR, Math.PI / 2 - theta, Math.PI / 2 + theta)
+                  ctx.stroke()
+
+                  // Bottom goal end
+                  ctx.strokeRect(cx - boxW / 2, y0 + ph - boxH, boxW, boxH)
+                  ctx.strokeRect(cx - goalBoxW / 2, y0 + ph - goalBoxH, goalBoxW, goalBoxH)
+                  ctx.strokeRect(cx - netW / 2, y0 + ph, netW, netD)
+                  ctx.beginPath()
+                  ctx.arc(cx, y0 + ph - spotOffset, 2.2, 0, Math.PI * 2)
+                  ctx.fill()
+                  ctx.beginPath()
+                  ctx.arc(cx, y0 + ph - spotOffset, centerR, Math.PI * 1.5 - theta, Math.PI * 1.5 + theta)
+                  ctx.stroke()
                 }
-              }
-
-              // Halfway line through the middle
-              Rectangle {
-                width: parent.width
-                height: 1
-                anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.15)
-              }
-
-              // Center circle
-              Rectangle {
-                width: Style.space(84)
-                height: width
-                radius: width / 2
-                anchors.centerIn: parent
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.15)
-                border.width: 1
-              }
-
-              // Center spot
-              Rectangle {
-                width: 4
-                height: 4
-                radius: 2
-                anchors.centerIn: parent
-                color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.25)
-              }
-
-              // Corner arcs
-              Rectangle {
-                width: Style.space(18)
-                height: width
-                radius: width
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.topMargin: -width / 2
-                anchors.leftMargin: -width / 2
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
-                border.width: 1
-              }
-              Rectangle {
-                width: Style.space(18)
-                height: width
-                radius: width
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.topMargin: -width / 2
-                anchors.rightMargin: -width / 2
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
-                border.width: 1
-              }
-              Rectangle {
-                width: Style.space(18)
-                height: width
-                radius: width
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.bottomMargin: -width / 2
-                anchors.leftMargin: -width / 2
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
-                border.width: 1
-              }
-              Rectangle {
-                width: Style.space(18)
-                height: width
-                radius: width
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                anchors.bottomMargin: -width / 2
-                anchors.rightMargin: -width / 2
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.12)
-                border.width: 1
-              }
-
-              // Bottom penalty box
-              Rectangle {
-                width: Style.space(170)
-                height: Style.space(70)
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
-                border.width: 1
-              }
-
-              // Bottom goal area
-              Rectangle {
-                width: Style.space(80)
-                height: Style.space(26)
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
-                border.width: 1
-              }
-
-              // Bottom penalty spot
-              Rectangle {
-                width: 4
-                height: 4
-                radius: 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Style.space(48)
-                color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.22)
-              }
-
-              // Bottom penalty arc
-              Rectangle {
-                width: Style.space(46)
-                height: width
-                radius: width / 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Style.space(46)
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
-                border.width: 1
-              }
-
-              // Top penalty box
-              Rectangle {
-                width: Style.space(170)
-                height: Style.space(70)
-                anchors.top: parent.top
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
-                border.width: 1
-              }
-
-              // Top goal area
-              Rectangle {
-                width: Style.space(80)
-                height: Style.space(26)
-                anchors.top: parent.top
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
-                border.width: 1
-              }
-
-              // Top penalty spot
-              Rectangle {
-                width: 4
-                height: 4
-                radius: 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.topMargin: Style.space(48)
-                color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.22)
-              }
-
-              // Top penalty arc
-              Rectangle {
-                width: Style.space(46)
-                height: width
-                radius: width / 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.topMargin: Style.space(46)
-                color: "transparent"
-                border.color: Qt.rgba(root.contentForeground.r, root.contentForeground.g, root.contentForeground.b, 0.14)
-                border.width: 1
               }
 
               // Circular Player Nodes
@@ -1927,8 +1851,8 @@ Column {
                   width: Style.space(64)
                   height: Style.space(56)
                   z: (pitchPlayerItem.modelData.goals > 0 || pitchPlayerItem.modelData.assists > 0 ? 30 : 10) + Math.round((1.0 - pitchPlayerItem.modelData.y) * 20)
-                  x: (pitchField.width * pitchPlayerItem.modelData.x) - (width / 2)
-                  y: (pitchField.height * pitchPlayerItem.modelData.y) - (jerseyContainer.height / 2)
+                  x: Math.max(4, Math.min(pitchField.width - width - 4, (pitchField.width * pitchPlayerItem.modelData.x) - (width / 2)))
+                  y: Math.max(Style.space(8), Math.min(pitchField.height - height - Style.space(6), (pitchField.height * pitchPlayerItem.modelData.y) - (jerseyContainer.height / 2)))
 
                   // Main full-resolution athlete jersey image
                   Item {
