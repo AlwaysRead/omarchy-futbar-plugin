@@ -1848,17 +1848,19 @@ Column {
                 delegate: Item {
                   id: pitchPlayerItem
                   required property var modelData
-                  width: Style.space(64)
-                  height: Style.space(56)
+                  width: Style.space(72)
+                  height: Style.space(62)
                   z: (pitchPlayerItem.modelData.goals > 0 || pitchPlayerItem.modelData.assists > 0 ? 30 : 10) + Math.round((1.0 - pitchPlayerItem.modelData.y) * 20)
-                  x: Math.max(4, Math.min(pitchField.width - width - 4, (pitchField.width * pitchPlayerItem.modelData.x) - (width / 2)))
-                  y: Math.max(Style.space(8), Math.min(pitchField.height - height - Style.space(6), (pitchField.height * pitchPlayerItem.modelData.y) - (jerseyContainer.height / 2)))
+                  x: Math.max(2, Math.min(pitchField.width - width - 2, (pitchField.width * pitchPlayerItem.modelData.x) - (width / 2)))
+                  y: Math.max(Style.space(4), Math.min(pitchField.height - height - Style.space(4), (pitchField.height * pitchPlayerItem.modelData.y) - (jerseyContainer.y + jerseyContainer.height / 2)))
 
                   // Main full-resolution athlete jersey image
                   Item {
                     id: jerseyContainer
                     width: Style.space(32)
                     height: Style.space(32)
+                    anchors.top: parent.top
+                    anchors.topMargin: Style.space(3)
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     FutRemoteImage {
@@ -1898,117 +1900,133 @@ Column {
                     }
                   }
 
-                  // 1. Goals (Top-Right of Jersey - Overlapping Badges, White Icon)
-                  Row {
-                    id: goalOverlapRow
+                  // 1. Goals (Top-Right of Jersey - Crisp emerald-ringed vector ball pill; shows ×N when > 1)
+                  Rectangle {
+                    id: goalBadge
+                    readonly property int gCount: pitchPlayerItem.modelData.goals || 0
+                    visible: gCount > 0
+                    height: Style.space(14)
+                    width: gCount > 1 ? (goalBadgeRow.implicitWidth + Style.space(7)) : height
+                    radius: height / 2
                     anchors.top: jerseyContainer.top
-                    anchors.right: jerseyContainer.right
-                    anchors.topMargin: -Style.space(3)
-                    anchors.rightMargin: -Style.space(4)
-                    spacing: -Style.space(4)
+                    anchors.left: jerseyContainer.right
+                    anchors.topMargin: -Style.space(2)
+                    anchors.leftMargin: -Style.space(8)
+                    color: Qt.rgba(0.06, 0.10, 0.08, 0.96)
+                    border.color: "#22c55e"
+                    border.width: 1
                     z: 20
-                    visible: !!(pitchPlayerItem.modelData.goals && pitchPlayerItem.modelData.goals > 0)
 
-                    Repeater {
-                      model: Math.min(5, pitchPlayerItem.modelData.goals || 0)
-                      Rectangle {
-                        width: Style.space(13)
-                        height: Style.space(13)
-                        radius: width / 2
-                        color: Qt.rgba(0.08, 0.08, 0.08, 0.95)
-                        border.color: Qt.rgba(1, 1, 1, 0.3)
-                        border.width: 0.7
-                        z: 20 - index
+                    Row {
+                      id: goalBadgeRow
+                      anchors.centerIn: parent
+                      spacing: Style.space(2)
 
-                        Text {
-                          textFormat: Text.PlainText
-                          anchors.centerIn: parent
-                          text: ""
-                          color: "#ffffff"
-                          font.family: "Symbols Nerd Font, " + root.contentFontFamily
-                          font.pixelSize: Style.font.caption - 3
-                          font.bold: true
-                        }
+                      FutPitchIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Style.space(9)
+                        height: Style.space(9)
+                        kind: "goal"
+                        iconColor: "#f8fafc"
+                      }
+
+                      Text {
+                        visible: goalBadge.gCount > 1
+                        textFormat: Text.PlainText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "×" + goalBadge.gCount
+                        color: "#4ade80"
+                        font.family: root.contentFontFamily
+                        font.pixelSize: Style.space(8)
+                        font.bold: true
                       }
                     }
                   }
 
-                  // 2. Assists (Top-Left of Jersey - Overlapping Boot Badges, White Icon)
-                  Row {
-                    id: assistOverlapRow
+                  // 2. Assists (Top-Left of Jersey - Crisp sky-blue vector boot pill; shows ×N when > 1)
+                  Rectangle {
+                    id: assistBadge
+                    readonly property int aCount: pitchPlayerItem.modelData.assists || 0
+                    visible: aCount > 0
+                    height: Style.space(14)
+                    width: aCount > 1 ? (assistBadgeRow.implicitWidth + Style.space(7)) : height
+                    radius: height / 2
                     anchors.top: jerseyContainer.top
-                    anchors.left: jerseyContainer.left
-                    anchors.topMargin: -Style.space(3)
-                    anchors.leftMargin: -Style.space(4)
-                    spacing: -Style.space(4)
+                    anchors.right: jerseyContainer.left
+                    anchors.topMargin: -Style.space(2)
+                    anchors.rightMargin: -Style.space(8)
+                    color: Qt.rgba(0.05, 0.09, 0.16, 0.96)
+                    border.color: "#38bdf8"
+                    border.width: 1
                     z: 20
-                    visible: !!(pitchPlayerItem.modelData.assists && pitchPlayerItem.modelData.assists > 0)
 
-                    Repeater {
-                      model: Math.min(5, pitchPlayerItem.modelData.assists || 0)
-                      Rectangle {
-                        width: Style.space(13)
-                        height: Style.space(13)
-                        radius: width / 2
-                        color: Qt.rgba(0.08, 0.08, 0.08, 0.95)
-                        border.color: Qt.rgba(1, 1, 1, 0.3)
-                        border.width: 0.7
-                        z: 20 - index
+                    Row {
+                      id: assistBadgeRow
+                      anchors.centerIn: parent
+                      spacing: Style.space(2)
 
-                        Text {
-                          textFormat: Text.PlainText
-                          anchors.centerIn: parent
-                          text: "󱗇"
-                          rotation: 45
-                          transformOrigin: Item.Center
-                          color: "#ffffff"
-                          font.family: "Symbols Nerd Font, " + root.contentFontFamily
-                          font.pixelSize: Style.font.caption - 3
-                          font.bold: true
-                        }
+                      FutPitchIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Style.space(9)
+                        height: Style.space(9)
+                        kind: "assist"
+                        iconColor: "#7dd3fc"
+                      }
+
+                      Text {
+                        visible: assistBadge.aCount > 1
+                        textFormat: Text.PlainText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "×" + assistBadge.aCount
+                        color: "#7dd3fc"
+                        font.family: root.contentFontFamily
+                        font.pixelSize: Style.space(8)
+                        font.bold: true
                       }
                     }
                   }
 
-                  // 3. Substitution Badge (Bottom-Right - Sub minute & in/out indicators)
+                  // 3. Substitution Badge (Bottom-Right shoulder of Jersey - Never collides with Rating)
                   Rectangle {
                     id: subBadge
-                    width: (pitchPlayerItem.modelData.subMinute && pitchPlayerItem.modelData.subMinute !== "")
-                      ? subMinuteText.implicitWidth + Style.space(12)
-                      : Style.space(13)
+                    readonly property bool isIn: !!pitchPlayerItem.modelData.subbedIn
+                    readonly property bool hasMin: !!(pitchPlayerItem.modelData.subMinute && pitchPlayerItem.modelData.subMinute !== "")
+                    width: hasMin ? (subRow.implicitWidth + Style.space(7)) : Style.space(14)
                     height: Style.space(13)
                     radius: height / 2
                     anchors.bottom: jerseyContainer.bottom
-                    anchors.right: jerseyContainer.right
-                    anchors.bottomMargin: -Style.space(2)
-                    anchors.rightMargin: -Style.space(3)
-                    color: pitchPlayerItem.modelData.subbedIn ? "#14532d" : Qt.rgba(0.08, 0.08, 0.08, 0.95)
-                    border.color: pitchPlayerItem.modelData.subbedIn ? "#22c55e" : (pitchPlayerItem.modelData.subbedOut ? "#ef4444" : Qt.rgba(1, 1, 1, 0.3))
-                    border.width: 0.8
+                    anchors.left: jerseyContainer.right
+                    anchors.bottomMargin: Style.space(1)
+                    anchors.leftMargin: -Style.space(7)
+                    color: isIn ? Qt.rgba(0.05, 0.18, 0.10, 0.96) : Qt.rgba(0.16, 0.06, 0.07, 0.96)
+                    border.color: isIn ? "#22c55e" : "#ef4444"
+                    border.width: 0.9
                     z: 20
                     visible: !!(pitchPlayerItem.modelData.subbedOut || pitchPlayerItem.modelData.subbedIn)
 
                     Row {
+                      id: subRow
                       anchors.centerIn: parent
-                      spacing: Style.space(2)
+                      spacing: Style.space(1.5)
+
                       Text {
                         textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
-                        text: pitchPlayerItem.modelData.subbedIn ? "▲" : "▼"
-                        color: pitchPlayerItem.modelData.subbedIn ? "#4ade80" : "#ef4444"
-                        font.family: root ? root.contentFontFamily : Style.font.family
-                        font.pixelSize: Style.font.caption - 2
-                        font.bold: true
-                      }
-                      Text {
-                        id: subMinuteText
-                        textFormat: Text.PlainText
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: !!(pitchPlayerItem.modelData.subMinute && pitchPlayerItem.modelData.subMinute !== "")
-                        text: pitchPlayerItem.modelData.subMinute || ""
-                        color: "#ffffff"
+                        text: subBadge.isIn ? "↑" : "↓"
+                        color: subBadge.isIn ? "#4ade80" : "#f87171"
                         font.family: root ? root.contentFontFamily : Style.font.family
                         font.pixelSize: Style.space(8)
+                        font.bold: true
+                      }
+
+                      Text {
+                        textFormat: Text.PlainText
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: subBadge.hasMin
+                        text: pitchPlayerItem.modelData.subMinute || ""
+                        color: "#f8fafc"
+                        font.family: root ? root.contentFontFamily : Style.font.family
+                        font.pixelSize: Style.space(7.5)
                         font.bold: true
                       }
                     }
@@ -2034,34 +2052,57 @@ Column {
                     }
                   }
 
-                  // 4. Card Badge (Bottom-Left - Yellow / Red Card)
-                  Rectangle {
+                  // 4. Card Badge (Bottom-Left shoulder of Jersey - Yellow, Red, or Stacked 2nd-Yellow)
+                  Item {
                     id: cardBadge
-                    width: Style.space(7)
-                    height: Style.space(10)
-                    radius: 1
+                    readonly property bool hasRed: !!(pitchPlayerItem.modelData.redCards && pitchPlayerItem.modelData.redCards > 0)
+                    readonly property bool hasYellow: !!(pitchPlayerItem.modelData.yellowCards && pitchPlayerItem.modelData.yellowCards > 0)
+                    readonly property bool isSecondYellow: hasRed && hasYellow
+                    width: isSecondYellow ? Style.space(11) : Style.space(8)
+                    height: Style.space(11)
                     anchors.bottom: jerseyContainer.bottom
-                    anchors.left: jerseyContainer.left
-                    anchors.bottomMargin: -Style.space(1)
-                    anchors.leftMargin: -Style.space(3)
-                    color: (pitchPlayerItem.modelData.redCards && pitchPlayerItem.modelData.redCards > 0) ? "#ef4444" : "#eab308"
-                    border.color: "#ffffff"
-                    border.width: 0.8
+                    anchors.right: jerseyContainer.left
+                    anchors.bottomMargin: Style.space(1)
+                    anchors.rightMargin: -Style.space(6)
                     z: 20
-                    visible: !!((pitchPlayerItem.modelData.redCards && pitchPlayerItem.modelData.redCards > 0) || (pitchPlayerItem.modelData.yellowCards && pitchPlayerItem.modelData.yellowCards > 0))
+                    visible: hasRed || hasYellow
+
+                    Rectangle {
+                      visible: cardBadge.hasYellow
+                      width: Style.space(7.5)
+                      height: Style.space(10.5)
+                      radius: 1.5
+                      anchors.left: parent.left
+                      anchors.bottom: parent.bottom
+                      color: "#facc15"
+                      border.color: Qt.rgba(0, 0, 0, 0.55)
+                      border.width: 0.8
+                    }
+
+                    Rectangle {
+                      visible: cardBadge.hasRed
+                      width: Style.space(7.5)
+                      height: Style.space(10.5)
+                      radius: 1.5
+                      anchors.right: parent.right
+                      anchors.top: parent.top
+                      color: "#ef4444"
+                      border.color: Qt.rgba(0, 0, 0, 0.55)
+                      border.width: 0.8
+                    }
                   }
 
                   // 5. Rating Badge (Centre Bottom)
                   Rectangle {
                     id: ratingBadge
                     height: Style.space(13)
-                    width: ratingText.implicitWidth + Style.space(6)
-                    radius: Style.space(3)
+                    width: ratingText.implicitWidth + Style.space(7)
+                    radius: Style.space(4)
                     anchors.top: jerseyContainer.bottom
-                    anchors.topMargin: -Style.space(3)
+                    anchors.topMargin: Style.space(1)
                     anchors.horizontalCenter: jerseyContainer.horizontalCenter
                     color: root.ratingColor(pitchPlayerItem.modelData.rating)
-                    border.color: "#ffffff"
+                    border.color: Qt.rgba(0, 0, 0, 0.55)
                     border.width: 0.8
                     z: 20
                     visible: !!(pitchPlayerItem.modelData.rating !== null && pitchPlayerItem.modelData.rating !== undefined)
