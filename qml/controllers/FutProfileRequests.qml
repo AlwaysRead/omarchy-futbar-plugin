@@ -35,6 +35,86 @@ Item {
   readonly property var searchClubStandingsRequest: internalSearchClubStandingsRequest
   readonly property var searchClubRosterRequest: internalSearchClubRosterRequest
 
+  function parseClubScheduleEvent(ev, clubProfile, isCompleted) {
+    var comp = ev && ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
+    if (!comp || !clubProfile) return null
+    var comps = comp.competitors || []
+    var h = (comps[0] && comps[0].homeAway === "home") ? comps[0] : ((comps[1] && comps[1].homeAway === "home") ? comps[1] : (comps[0] || {}))
+    var a = (comps[1] && comps[1].homeAway === "away") ? comps[1] : ((comps[0] && comps[0].homeAway === "away") ? comps[0] : (comps[1] || {}))
+    var clean = (root && root.sanitizePlainText) ? root.sanitizePlainText : function(v) { return String(v || "") }
+    var hTeam = h.team || {}
+    var aTeam = a.team || {}
+    var hName = clean(String(hTeam.displayName || hTeam.name || hTeam.shortDisplayName || "Home"))
+    var aName = clean(String(aTeam.displayName || aTeam.name || aTeam.shortDisplayName || "Away"))
+    var hLogo = (hTeam.logos && hTeam.logos[0] && hTeam.logos[0].href) ? String(hTeam.logos[0].href) : (hTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + hTeam.id + ".png") : "")
+    var aLogo = (aTeam.logos && aTeam.logos[0] && aTeam.logos[0].href) ? String(aTeam.logos[0].href) : (aTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + aTeam.id + ".png") : "")
+    var compLabel = ""
+    if (ev.league && (ev.league.name || ev.league.shortName || ev.league.abbreviation)) {
+      compLabel = String(ev.league.name || ev.league.shortName || ev.league.abbreviation)
+    } else if (comp.league && (comp.league.name || comp.league.shortName || comp.league.abbreviation)) {
+      compLabel = String(comp.league.name || comp.league.shortName || comp.league.abbreviation)
+    } else {
+      var lSlug = (ev.league && ev.league.slug) ? String(ev.league.slug) : (clubProfile.leagueSlug || "")
+      if (lSlug !== "" && root && root.formatCompetitionName) {
+        var cFmt = root.formatCompetitionName(lSlug)
+        if (cFmt && cFmt.full && cFmt.full !== "Competition") compLabel = cFmt.full
+      }
+      if (compLabel === "") compLabel = (ev.season && ev.season.displayName) ? String(ev.season.displayName) : (root && root.leagueLabel ? root.leagueLabel() : "Competition")
+    }
+    compLabel = clean(compLabel)
+    var parsedDate = ev.date ? new Date(ev.date) : null
+    var validDate = !!(parsedDate && !isNaN(parsedDate.getTime()))
+    var dStr = validDate ? Qt.formatDate(parsedDate, "ddd, MMM d") : ""
+    var isHome = String(hTeam.id || "") === String(clubProfile.id || "")
+    var oppTeam = isHome ? aTeam : hTeam
+    var oppLeague = (ev.league && (ev.league.slug || ev.league.abbreviation)) ? String(ev.league.slug || ev.league.abbreviation) : (clubProfile.leagueSlug || "esp.1")
+    var item = {
+      id: String(ev.id || ""),
+      competitionSlug: oppLeague,
+      matchName: hName + " vs " + aName,
+      homeTeam: hName,
+      awayTeam: aName,
+      homeLogo: hLogo,
+      awayLogo: aLogo,
+      competition: compLabel,
+      date: dStr,
+      isCompleted: !!isCompleted,
+      isHome: isHome,
+      oppId: String(oppTeam.id || ""),
+      oppName: clean(String(oppTeam.displayName || oppTeam.name || oppTeam.shortDisplayName || (isHome ? aName : hName))),
+      oppLogo: isHome ? aLogo : hLogo,
+      oppLeagueSlug: oppLeague
+    }
+    if (isCompleted) {
+      var hScore = h.score && h.score.displayValue !== undefined ? String(h.score.displayValue) : ""
+      var aScore = a.score && a.score.displayValue !== undefined ? String(a.score.displayValue) : ""
+      var hNum = parseInt(hScore)
+      var aNum = parseInt(aScore)
+      var outcome = "D"
+      if (!isNaN(hNum) && !isNaN(aNum)) {
+        if (hNum === aNum) outcome = "D"
+        else if (isHome) outcome = (hNum > aNum) ? "W" : "L"
+        else outcome = (aNum > hNum) ? "W" : "L"
+      }
+      item.homeScore = hScore
+      item.awayScore = aScore
+      item.score = (hScore !== "" && aScore !== "") ? (hScore + " – " + aScore) : ""
+      item.time = "FT"
+      item.outcome = outcome
+    } else {
+      var bList = []
+      if (Array.isArray(comp.broadcasts)) {
+        for (var bi = 0; bi < comp.broadcasts.length; bi++) {
+          var m = comp.broadcasts[bi].media
+          if (m && m.shortName) bList.push(clean(String(m.shortName)))
+        }
+      }
+      item.time = validDate ? Qt.formatTime(parsedDate, "h:mm AP") : ""
+      item.broadcast = bList.length > 0 ? bList.join(", ") : "TBD"
+    }
+    return item
+  }
+
   FutContextProcess {
     id: internalSearchRequest
     requestContext: root.searchQuery
@@ -1155,74 +1235,8 @@ Item {
             var evs = sched && Array.isArray(sched.events) ? sched.events : []
             var mList = []
             for (var mi = 0; mi < evs.length && mList.length < 10; mi++) {
-              var ev = evs[mi]
-              var comp = ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
-              if (!comp) continue
-              var comps = comp.competitors || []
-              var h = (comps[0] && comps[0].homeAway === "home") ? comps[0] : ((comps[1] && comps[1].homeAway === "home") ? comps[1] : (comps[0] || {}))
-              var a = (comps[1] && comps[1].homeAway === "away") ? comps[1] : ((comps[0] && comps[0].homeAway === "away") ? comps[0] : (comps[1] || {}))
-              var hTeam = h.team || {}
-              var aTeam = a.team || {}
-              var hName = String(hTeam.displayName || hTeam.name || hTeam.shortDisplayName || "Home")
-              var aName = String(aTeam.displayName || aTeam.name || aTeam.shortDisplayName || "Away")
-              var hLogo = (hTeam.logos && hTeam.logos[0] && hTeam.logos[0].href) ? String(hTeam.logos[0].href) : (hTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + hTeam.id + ".png") : "")
-              var aLogo = (aTeam.logos && aTeam.logos[0] && aTeam.logos[0].href) ? String(aTeam.logos[0].href) : (aTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + aTeam.id + ".png") : "")
-              var hScore = h.score && h.score.displayValue !== undefined ? String(h.score.displayValue) : ""
-              var aScore = a.score && a.score.displayValue !== undefined ? String(a.score.displayValue) : ""
-              var compLabel = ""
-              if (ev.league && (ev.league.name || ev.league.shortName || ev.league.abbreviation)) {
-                compLabel = String(ev.league.name || ev.league.shortName || ev.league.abbreviation)
-              } else if (comp && comp.league && (comp.league.name || comp.league.shortName || comp.league.abbreviation)) {
-                compLabel = String(comp.league.name || comp.league.shortName || comp.league.abbreviation)
-              } else {
-                var lSlug = (ev.league && ev.league.slug) ? String(ev.league.slug) : (root.selectedClubProfile.leagueSlug || "")
-                if (lSlug !== "" && root.formatCompetitionName) {
-                  var cFmt = root.formatCompetitionName(lSlug)
-                  if (cFmt && cFmt.full && cFmt.full !== "Competition") compLabel = cFmt.full
-                }
-                if (compLabel === "") compLabel = (ev.season && ev.season.displayName) ? String(ev.season.displayName) : (root.leagueLabel ? root.leagueLabel() : "Competition")
-              }
-              var dateObj = ev.date ? new Date(ev.date) : null
-              var dStr = dateObj ? Qt.formatDate(dateObj, "ddd, MMM d") : ""
-
-              var outcome = "D"
-              var isHome = String(hTeam.id || "") === String(root.selectedClubProfile.id || "")
-              var hNum = parseInt(hScore)
-              var aNum = parseInt(aScore)
-              if (!isNaN(hNum) && !isNaN(aNum)) {
-                if (hNum === aNum) outcome = "D"
-                else if (isHome) outcome = (hNum > aNum) ? "W" : "L"
-                else outcome = (aNum > hNum) ? "W" : "L"
-              }
-
-              var oppTeam = isHome ? aTeam : hTeam
-              var oppId = String(oppTeam.id || "")
-              var oppName = String(oppTeam.displayName || oppTeam.name || oppTeam.shortDisplayName || (isHome ? aName : hName))
-              var oppLogo = isHome ? aLogo : hLogo
-              var oppLeague = (ev.league && (ev.league.slug || ev.league.abbreviation)) ? String(ev.league.slug || ev.league.abbreviation) : (root.selectedClubProfile.leagueSlug || "esp.1")
-
-              mList.push({
-                id: String(ev.id || ""),
-                competitionSlug: oppLeague,
-                matchName: hName + " vs " + aName,
-                homeTeam: hName,
-                awayTeam: aName,
-                homeLogo: hLogo,
-                awayLogo: aLogo,
-                homeScore: hScore,
-                awayScore: aScore,
-                score: (hScore !== "" && aScore !== "") ? (hScore + " – " + aScore) : "",
-                competition: compLabel,
-                date: dStr,
-                time: "FT",
-                outcome: outcome,
-                isCompleted: true,
-                isHome: isHome,
-                oppId: oppId,
-                oppName: oppName,
-                oppLogo: oppLogo,
-                oppLeagueSlug: oppLeague
-              })
+              var parsedMatch = profileRequests.parseClubScheduleEvent(evs[mi], root.selectedClubProfile, true)
+              if (parsedMatch) mList.push(parsedMatch)
             }
             var prof = Object.assign({}, root.selectedClubProfile)
             prof.recentMatches = mList
@@ -1356,67 +1370,8 @@ Item {
             var evs = sched && Array.isArray(sched.events) ? sched.events : []
             var fixList = []
             for (var fi = 0; fi < evs.length && fixList.length < 10; fi++) {
-              var ev = evs[fi]
-              var comp = ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
-              if (!comp) continue
-              var comps = comp.competitors || []
-              var h = (comps[0] && comps[0].homeAway === "home") ? comps[0] : ((comps[1] && comps[1].homeAway === "home") ? comps[1] : (comps[0] || {}))
-              var a = (comps[1] && comps[1].homeAway === "away") ? comps[1] : ((comps[0] && comps[0].homeAway === "away") ? comps[0] : (comps[1] || {}))
-              var hTeam = h.team || {}
-              var aTeam = a.team || {}
-              var hName = String(hTeam.displayName || hTeam.name || hTeam.shortDisplayName || "Home")
-              var aName = String(aTeam.displayName || aTeam.name || aTeam.shortDisplayName || "Away")
-              var hLogo = (hTeam.logos && hTeam.logos[0] && hTeam.logos[0].href) ? String(hTeam.logos[0].href) : (hTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + hTeam.id + ".png") : "")
-              var aLogo = (aTeam.logos && aTeam.logos[0] && aTeam.logos[0].href) ? String(aTeam.logos[0].href) : (aTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + aTeam.id + ".png") : "")
-              var bList = []
-              if (Array.isArray(comp.broadcasts)) {
-                for (var bi = 0; bi < comp.broadcasts.length; bi++) {
-                  var m = comp.broadcasts[bi].media
-                  if (m && m.shortName) bList.push(m.shortName)
-                }
-              }
-              var bStr = bList.join(", ")
-              var compLabel = ""
-              if (ev.league && (ev.league.name || ev.league.shortName || ev.league.abbreviation)) {
-                compLabel = String(ev.league.name || ev.league.shortName || ev.league.abbreviation)
-              } else if (comp && comp.league && (comp.league.name || comp.league.shortName || comp.league.abbreviation)) {
-                compLabel = String(comp.league.name || comp.league.shortName || comp.league.abbreviation)
-              } else {
-                var lSlug = (ev.league && ev.league.slug) ? String(ev.league.slug) : (root.selectedClubProfile.leagueSlug || "")
-                if (lSlug !== "" && root.formatCompetitionName) {
-                  var cFmt = root.formatCompetitionName(lSlug)
-                  if (cFmt && cFmt.full && cFmt.full !== "Competition") compLabel = cFmt.full
-                }
-                if (compLabel === "") compLabel = (ev.season && ev.season.displayName) ? String(ev.season.displayName) : (root.leagueLabel ? root.leagueLabel() : "Competition")
-              }
-              var dateObj = ev.date ? new Date(ev.date) : null
-              var dStr = dateObj ? Qt.formatDate(dateObj, "ddd, MMM d") : ""
-              var tStr = dateObj ? Qt.formatTime(dateObj, "h:mm AP") : ""
-              var isHome = String(hTeam.id || "") === String(root.selectedClubProfile.id || "")
-              var oppTeam = isHome ? aTeam : hTeam
-              var oppId = String(oppTeam.id || "")
-              var oppName = String(oppTeam.displayName || oppTeam.name || oppTeam.shortDisplayName || (isHome ? aName : hName))
-              var oppLogo = isHome ? aLogo : hLogo
-              var oppLeague = (ev.league && (ev.league.slug || ev.league.abbreviation)) ? String(ev.league.slug || ev.league.abbreviation) : (root.selectedClubProfile.leagueSlug || "esp.1")
-
-              fixList.push({
-                id: String(ev.id || ""),
-                competitionSlug: oppLeague,
-                matchName: hName + " vs " + aName,
-                homeTeam: hName,
-                awayTeam: aName,
-                homeLogo: hLogo,
-                awayLogo: aLogo,
-                competition: compLabel,
-                date: dStr,
-                time: tStr,
-                broadcast: bStr !== "" ? bStr : "TBD",
-                isHome: isHome,
-                oppId: oppId,
-                oppName: oppName,
-                oppLogo: oppLogo,
-                oppLeagueSlug: oppLeague
-              })
+              var parsedFixture = profileRequests.parseClubScheduleEvent(evs[fi], root.selectedClubProfile, false)
+              if (parsedFixture) fixList.push(parsedFixture)
             }
             var prof = Object.assign({}, root.selectedClubProfile)
             prof.upcomingFixtures = fixList

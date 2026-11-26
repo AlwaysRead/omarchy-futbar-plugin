@@ -1275,7 +1275,6 @@ Panel {
   property alias searchClubLoading: profileModel.searchClubLoading
   property alias _pendingClubProfile: profileModel._pendingClubProfile
   property alias _clubFetchPending: profileModel._clubFetchPending
-  property alias clubLeaderQueue: profileModel.clubLeaderQueue
   property alias matchDetailJerseyUrls: profileModel.matchDetailJerseyUrls
   property alias searchClubCardTab: profileModel.searchClubCardTab
   property alias clubSquadPositionFilter: profileModel.clubSquadPositionFilter

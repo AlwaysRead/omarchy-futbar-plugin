@@ -29,12 +29,14 @@ install the plugin. Its entry point is `qml/FutBar.qml`.
 │   │   ├── FutComparisonCard.qml
 │   │   ├── FutExtraSettings.qml
 │   │   ├── FutNewsView.qml / FutNewsReader.qml
+│   │   ├── FutProfileView.qml     # Profile navigation container
+│   │   ├── profile/               # Modular open-canvas player & club tabs
 │   │   └── ...                    # Existing feature screens
 │   ├── components/
 │   │   ├── FutContextProcess.qml  # Selection guards for legacy request parsers
 │   │   ├── FutActionArea.qml / FutRequestStatus.qml
+│   │   ├── FutMetricCell.qml / FutProfileTabs.qml / FutSectionHeader.qml
 │   │   ├── FutWindowFooter.qml / FutWindowFeedback.qml
-│   │   ├── FutFormChart.qml       # Estimated recent-rating trend
 │   │   ├── FutRemoteImage.qml / FutNewsPhoto.qml
 │   │   └── ...                    # Loading and searchable dropdown controls
 │   ├── data/

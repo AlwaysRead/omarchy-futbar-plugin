@@ -38,7 +38,6 @@ QtObject {
   property bool searchClubLoading: false
   property var _pendingClubProfile: null
   property int _clubFetchPending: 0
-  property var clubLeaderQueue: []
   property var matchDetailJerseyUrls: []
   property string searchClubCardTab: "overview"
   property string clubSquadPositionFilter: "all"
