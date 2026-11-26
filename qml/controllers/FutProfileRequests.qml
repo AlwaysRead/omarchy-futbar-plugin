@@ -1,15 +1,14 @@
 import QtQuick
 import Quickshell.Io
 import "../components"
-import "../data/FutData.js" as FutData
 import "../services/FutNetwork.js" as FutNetwork
 
-// Transitional controller: request/parsing lifetime is separate from panel layout.
-// Existing profile models remain owned by the panel to preserve view contracts.
+// Request/parsing controller for profile search, player stats, and club details.
 Item {
   id: profileRequests
   visible: false
   property var root: null
+  property var model: null
   readonly property var requests: [internalSearchRequest, internalSearchPlayerDetailRequest, internalSearchPlayerStatsRequest, internalSearchPlayerSeasonStatsRequest, internalSearchCompQueueRequest, internalSearchPlayerBioRequest, internalSearchTransferTeamRequest, internalSearchPlayerTransactionsRequest, internalSearchPlayerLogRequest, internalSearchTeamNameRequest, internalSearchClubStatRequest, internalSearchCareerAggRequest, internalSearchClubDetailRequest, internalSearchClubScheduleRequest, internalSearchClubStatsRequest, internalSearchClubCoreRequest, internalSearchClubFixturesRequest, internalSearchClubStandingsRequest, internalSearchClubRosterRequest]
   readonly property var playerInfoRequests: [internalSearchPlayerDetailRequest,internalSearchPlayerBioRequest,internalSearchPlayerTransactionsRequest,internalSearchPlayerLogRequest,internalSearchTransferTeamRequest,internalSearchTeamNameRequest]
   readonly property var playerStatsRequests: [internalSearchPlayerStatsRequest,internalSearchPlayerSeasonStatsRequest,internalSearchCompQueueRequest,internalSearchClubStatRequest,internalSearchCareerAggRequest]
@@ -151,8 +150,13 @@ Item {
             prof.status = root.sanitizePlainText(p.status && p.status.name ? String(p.status.name) : (prof.status || "Active"))
             if (p.headshot && p.headshot.href) prof.headshot = String(p.headshot.href)
             if (p.flag && p.flag.href) prof.flag = String(p.flag.href)
+            if (resolvedTeamId !== "") prof.teamId = resolvedTeamId
+            if (dLgMatch && dLgMatch[1]) prof.leagueSlug = dLgMatch[1]
             if (teamCrestUrl !== "") prof.teamCrest = teamCrestUrl
             root.selectedPlayerProfile = prof
+            if (prof.id && profileRequests.model) {
+              root._playerCache = profileRequests.model.cacheProfile(root._playerCache, prof.id, prof, 24)
+            }
           }
         } catch (e) {}
       }
@@ -199,7 +203,7 @@ Item {
             prof.careerAssists = statMap["goalAssists"] || ""
             prof.careerKeyPasses = statMap["shotAssists"] || ""
             prof.careerPasses = statMap["accuratePasses"] || statMap["totalPasses"] || ""
-            prof.careerPassPct = FutData.formatPassPercentage(statMap["passPct"])
+            prof.careerPassPct = profileRequests.model ? profileRequests.model.formatPassPercentage(statMap["passPct"]) : root.formatPassPercentage(statMap["passPct"])
             prof.careerFreeKicks = statMap["freeKickGoals"] || ""
             prof.careerTackles = statMap["effectiveTackles"] || statMap["totalTackles"] || ""
             prof.careerInterceptions = statMap["interceptions"] || ""
@@ -233,6 +237,9 @@ Item {
             }
 
             root.selectedPlayerProfile = Object.assign({}, prof)
+            if (prof.id && profileRequests.model) {
+              root._playerCache = profileRequests.model.cacheProfile(root._playerCache, prof.id, root.selectedPlayerProfile, 24)
+            }
             root.playerStatsLoading = false
             if (root.searchPlayerStatsTab === "career") {
               root.applyPlayerStatsView()
@@ -324,19 +331,18 @@ Item {
   }
 
   function resolveTeamNameFromRef(ref) {
-    return FutData.resolveTeamNameFromRef(ref, root.teamTabLabel, {
-      nameCache: root.teamNameCache,
-      shortCache: root.teamShortCache,
-      abbrevCache: root.teamAbbrevCache
-    }, root.selectedPlayerProfile, root.teamNameForId)
+    var m = profileRequests.model
+    return m ? m.resolveTeamNameFromRef(ref, root.teamTabLabel, root.teamNameForId) : { name: "", shortName: "", abbrev: "", logo: "", id: "" }
   }
 
   function isValidEspnApiUrl(url) {
-    return FutData.isValidEspnApiUrl(url)
+    var m = profileRequests.model
+    return m ? m.isValidEspnApiUrl(url) : false
   }
 
   function formatTransferValue(rawAmt, amtType, currencyObj) {
-    return FutData.formatTransferValue(rawAmt, amtType, currencyObj, root.sanitizePlainText)
+    var m = profileRequests.model
+    return m ? m.formatTransferValue(rawAmt, amtType, currencyObj, root.sanitizePlainText) : ""
   }
 
   function updateTransferTeamNames() {
@@ -1005,10 +1011,14 @@ Item {
       internalClubFetchTimeoutTimer.stop()
       root.searchClubLoading = false
       if (root.selectedClubProfile && root.selectedClubProfile.id) {
-        var copy = Object.assign({}, root.selectedClubProfile)
-        var cMap = Object.assign({}, root._clubCache)
-        cMap[root.selectedClubProfile.id] = copy
-        root._clubCache = cMap
+        if (profileRequests.model) {
+          root._clubCache = profileRequests.model.cacheProfile(root._clubCache, root.selectedClubProfile.id, root.selectedClubProfile, 24)
+        } else {
+          var copy = Object.assign({}, root.selectedClubProfile)
+          var cMap = Object.assign({}, root._clubCache)
+          cMap[root.selectedClubProfile.id] = copy
+          root._clubCache = cMap
+        }
       }
     }
   }
@@ -1144,7 +1154,7 @@ Item {
             var sched = JSON.parse(text)
             var evs = sched && Array.isArray(sched.events) ? sched.events : []
             var mList = []
-            for (var mi = 0; mi < evs.length && mList.length < 5; mi++) {
+            for (var mi = 0; mi < evs.length && mList.length < 10; mi++) {
               var ev = evs[mi]
               var comp = ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
               if (!comp) continue
@@ -1166,8 +1176,8 @@ Item {
                 compLabel = String(comp.league.name || comp.league.shortName || comp.league.abbreviation)
               } else {
                 var lSlug = (ev.league && ev.league.slug) ? String(ev.league.slug) : (root.selectedClubProfile.leagueSlug || "")
-                if (lSlug !== "" && typeof FutData !== "undefined" && FutData.formatCompetitionName) {
-                  var cFmt = FutData.formatCompetitionName(lSlug)
+                if (lSlug !== "" && root.formatCompetitionName) {
+                  var cFmt = root.formatCompetitionName(lSlug)
                   if (cFmt && cFmt.full && cFmt.full !== "Competition") compLabel = cFmt.full
                 }
                 if (compLabel === "") compLabel = (ev.season && ev.season.displayName) ? String(ev.season.displayName) : (root.leagueLabel ? root.leagueLabel() : "Competition")
@@ -1192,6 +1202,8 @@ Item {
               var oppLeague = (ev.league && (ev.league.slug || ev.league.abbreviation)) ? String(ev.league.slug || ev.league.abbreviation) : (root.selectedClubProfile.leagueSlug || "esp.1")
 
               mList.push({
+                id: String(ev.id || ""),
+                competitionSlug: oppLeague,
                 matchName: hName + " vs " + aName,
                 homeTeam: hName,
                 awayTeam: aName,
@@ -1251,7 +1263,7 @@ Item {
             if (sMap["totalShots"] !== undefined) prof.shotsPerGame = String(Math.round(parseFloat(sMap["totalShots"])))
             if (sMap["shotsOnTarget"] !== undefined) prof.shotsOnTarget = String(Math.round(parseFloat(sMap["shotsOnTarget"])))
             if (sMap["passPct"] !== undefined) {
-              prof.passPct = FutData.formatPassPercentage(sMap["passPct"])
+              prof.passPct = profileRequests.model ? profileRequests.model.formatPassPercentage(sMap["passPct"]) : root.formatPassPercentage(sMap["passPct"])
             }
             if (sMap["cleanSheet"] !== undefined) prof.cleanSheets = String(Math.round(parseFloat(sMap["cleanSheet"])))
             if (sMap["totalTackles"] !== undefined) prof.tackles = String(Math.round(parseFloat(sMap["totalTackles"])))
@@ -1343,7 +1355,7 @@ Item {
             var sched = JSON.parse(text)
             var evs = sched && Array.isArray(sched.events) ? sched.events : []
             var fixList = []
-            for (var fi = 0; fi < evs.length && fixList.length < 3; fi++) {
+            for (var fi = 0; fi < evs.length && fixList.length < 10; fi++) {
               var ev = evs[fi]
               var comp = ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
               if (!comp) continue
@@ -1371,8 +1383,8 @@ Item {
                 compLabel = String(comp.league.name || comp.league.shortName || comp.league.abbreviation)
               } else {
                 var lSlug = (ev.league && ev.league.slug) ? String(ev.league.slug) : (root.selectedClubProfile.leagueSlug || "")
-                if (lSlug !== "" && typeof FutData !== "undefined" && FutData.formatCompetitionName) {
-                  var cFmt = FutData.formatCompetitionName(lSlug)
+                if (lSlug !== "" && root.formatCompetitionName) {
+                  var cFmt = root.formatCompetitionName(lSlug)
                   if (cFmt && cFmt.full && cFmt.full !== "Competition") compLabel = cFmt.full
                 }
                 if (compLabel === "") compLabel = (ev.season && ev.season.displayName) ? String(ev.season.displayName) : (root.leagueLabel ? root.leagueLabel() : "Competition")
@@ -1388,6 +1400,8 @@ Item {
               var oppLeague = (ev.league && (ev.league.slug || ev.league.abbreviation)) ? String(ev.league.slug || ev.league.abbreviation) : (root.selectedClubProfile.leagueSlug || "esp.1")
 
               fixList.push({
+                id: String(ev.id || ""),
+                competitionSlug: oppLeague,
                 matchName: hName + " vs " + aName,
                 homeTeam: hName,
                 awayTeam: aName,

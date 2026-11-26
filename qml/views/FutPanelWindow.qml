@@ -9,7 +9,6 @@ import qs.Ui
 import "../components"
 import "../controllers"
 import "../data/FutPreferences.js" as Preferences
-import "../data/FutComparison.js" as Comparison
 import "../data/FutData.js" as FutData
 import "../services/FutNetwork.js" as FutNetwork
 import "../services/FutPollingPolicy.js" as Polling
@@ -1088,6 +1087,7 @@ KeyboardPanel {
                   return
                 }
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                  if (root.flushSearch) root.flushSearch()
                   event.accepted = true
                   return
                 }
@@ -1257,6 +1257,9 @@ KeyboardPanel {
               height: Style.space(46)
               radius: Style.cornerRadius
               color: searchResultArea.containsMouse ? Util.alpha(root.contentForeground, 0.08) : Util.alpha(root.contentForeground, 0.03)
+              border.width: Style.spacing.hairline
+              border.color: searchResultArea.containsMouse ? Util.alpha(root.favoriteTeamAccent, 0.3) : "transparent"
+              Behavior on color { ColorAnimation { duration: root && root.reducedMotion ? 0 : 120 } }
 
               Row {
                 anchors.fill: parent
@@ -1281,17 +1284,20 @@ KeyboardPanel {
                   spacing: Style.space(2)
 
                   Row {
+                    width: parent.width
                     spacing: Style.space(6)
                     Text {
                       textFormat: Text.PlainText
-                      text: modelData.displayName
+                      text: modelData.displayName || ""
                       color: root.contentForeground
                       font.family: root.contentFontFamily
                       font.pixelSize: Style.font.bodySmall
                       font.bold: true
                       elide: Text.ElideRight
+                      width: Math.min(implicitWidth, Math.max(0, parent.width - resultTypeTag.implicitWidth - parent.spacing))
                     }
                     Text {
+                      id: resultTypeTag
                       textFormat: Text.PlainText
                       anchors.verticalCenter: parent.verticalCenter
                       text: "· " + (modelData.type === "player" ? "Player" : "Club")
@@ -1324,7 +1330,7 @@ KeyboardPanel {
               }
 
               FutActionArea {
-    actionLabel: "Open player profile"
+                actionLabel: modelData.type === "player" ? "Open player profile" : "Open club profile"
 
                 id: searchResultArea
                 anchors.fill: parent

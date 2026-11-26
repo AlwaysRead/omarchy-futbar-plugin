@@ -1132,95 +1132,6 @@ var leagues = [
       curSeriesSummary: curSeriesSummary
     };
   }
-  function formatCompetitionName(lg) {
-    if (!lg || typeof lg !== "string") return { full: "Competition", short: "Comp" };
-    var l = lg.toLowerCase();
-    if (l === "esp.1") return { full: "LaLiga", short: "LaLiga" };
-    if (l === "esp.2") return { full: "LaLiga 2", short: "Segunda" };
-    if (l === "esp.copa_del_rey") return { full: "Copa del Rey", short: "Copa" };
-    if (l === "esp.super_cup") return { full: "Supercopa", short: "Supercopa" };
-    if (l === "esp.joan_gamper") return { full: "Joan Gamper", short: "Gamper" };
-    if (l === "eng.1") return { full: "Premier League", short: "PL" };
-    if (l === "eng.2") return { full: "Championship", short: "Championship" };
-    if (l === "eng.fa") return { full: "FA Cup", short: "FA Cup" };
-    if (l === "eng.league_cup") return { full: "Carabao Cup", short: "EFL Cup" };
-    if (l === "eng.charity") return { full: "Community Shield", short: "Shield" };
-    if (l === "ger.1") return { full: "Bundesliga", short: "Bundesliga" };
-    if (l === "ger.dfb_pokal") return { full: "DFB-Pokal", short: "DFB-Pokal" };
-    if (l === "ger.super_cup") return { full: "DFL-Supercup", short: "Supercup" };
-    if (l === "ita.1") return { full: "Serie A", short: "Serie A" };
-    if (l === "ita.coppa_italia") return { full: "Coppa Italia", short: "Coppa" };
-    if (l === "ita.super_cup") return { full: "Supercoppa", short: "Supercoppa" };
-    if (l === "fra.1") return { full: "Ligue 1", short: "Ligue 1" };
-    if (l === "fra.coupe_de_france") return { full: "Coupe de France", short: "Coupe" };
-    if (l === "fra.trophee_champions") return { full: "Trophée des Champions", short: "Trophée" };
-    if (l === "uefa.champions") return { full: "Champions League", short: "UCL" };
-    if (l === "uefa.europa") return { full: "Europa League", short: "UEL" };
-    if (l === "uefa.europa.conf") return { full: "Conference League", short: "UECL" };
-    if (l === "uefa.super_cup") return { full: "UEFA Super Cup", short: "Super Cup" };
-    if (l === "usa.1") return { full: "MLS", short: "MLS" };
-    if (l === "usa.us_open") return { full: "US Open Cup", short: "US Open" };
-    if (l === "por.1") return { full: "Liga Portugal", short: "Liga PT" };
-    if (l === "ned.1") return { full: "Eredivisie", short: "Eredivisie" };
-    if (l === "sau.1") return { full: "Saudi Pro League", short: "SPL" };
-    if (l === "bra.1") return { full: "Brasileirão", short: "Brasileirão" };
-    if (l === "uefa.euro") return { full: "Euro", short: "Euro" };
-    if (l === "uefa.euroq") return { full: "Euro Qualifiers", short: "Euro Q" };
-    if (l === "fifa.world") return { full: "World Cup", short: "World Cup" };
-    if (l === "fifa.worldq.uefa" || l.indexOf("fifa.worldq") === 0) return { full: "World Cup Qualifiers", short: "WC Q" };
-    if (l === "uefa.nations") return { full: "Nations League", short: "Nations" };
-    if (l === "fifa.friendly") return { full: "Friendly", short: "Friendly" };
-    if (l === "conmebol.america" || l === "conmebol.copa_america") return { full: "Copa América", short: "Copa América" };
-    if (l === "fifa.cwc") return { full: "Club World Cup", short: "CWC" };
-    var pretty = l.replace(/^[a-z0-9_]+\./, "").replace(/_/g, " ");
-    pretty = pretty.charAt(0).toUpperCase() + pretty.slice(1);
-    return { full: pretty, short: pretty.slice(0, 10) };
-  }
-
-  var statGroupDefs = {
-    scoring: [
-      ["Free-kick goals", ["freeKickGoals"]], ["Penalty goals", ["penaltyKickGoals"]],
-      ["Penalties missed", ["penaltyKicksMissed"]], ["Game-winning goals", ["gameWinningGoals"]],
-      ["Headed goals", ["headedGoals"]], ["Left-foot shots", ["leftFootedShots"]],
-      ["Right-foot shots", ["rightFootedShots"]], ["Shots", ["totalShots"]],
-      ["Shots on target", ["shotsOnTarget"]], ["Shot %", ["shotPct"]],
-      ["In-box attempts", ["attemptsInBox"]], ["Out-box attempts", ["attemptsOutBox"]],
-      ["Offsides", ["offsides"]], ["Big chances missed", ["bigChanceMissed"]],
-      ["Shootout goals", ["shootOutGoals"]], ["Shootout misses", ["shootOutMisses"]]
-    ],
-    passing: [
-      ["Accurate passes", ["accuratePasses"]], ["Total passes", ["totalPasses"]],
-      ["Accurate crosses", ["accurateCrosses"]], ["Accurate long balls", ["accurateLongBalls"]],
-      ["Accurate through balls", ["accurateThroughBalls"]], ["Cross %", ["crossPct"]],
-      ["Long-ball %", ["longballPct"]], ["Through-ball %", ["throughBallPct"]],
-      ["Key passes", ["shotAssists"]], ["Big chances created", ["bigChanceCreated"]],
-      ["Second assists", ["secondAssists"]], ["Game-winning assists", ["gameWinningAssists"]]
-    ],
-    defending: [
-      ["Tackles", ["effectiveTackles", "totalTackles"]], ["Tackle %", ["tacklePct"]],
-      ["Interceptions", ["interceptions"]], ["Clearances", ["totalClearance", "effectiveClearance"]],
-      ["Blocked shots", ["blockedShots"]], ["Recoveries", ["recoveries"]],
-      ["Duels won", ["duelsWon"]], ["Duels lost", ["duelsLost"]],
-      ["Tackles lost", ["tacklesLost"]], ["Fouls committed", ["foulsCommitted"]],
-      ["Fouls suffered", ["foulsSuffered"]]
-    ],
-    keeper: [
-      ["Saves", ["saves"]], ["Shots faced", ["shotsFaced"]], ["Goals conceded", ["goalsConceded"]],
-      ["Clean sheets", ["cleanSheet"]], ["Penalty saves", ["penaltyKicksSaved"]],
-      ["Penalties faced", ["penaltyKicksFaced"]], ["Crosses caught", ["crossesCaught"]],
-      ["Punches", ["punches"]], ["Big-chance saves", ["bigChanceSaves"]],
-      ["Shootout saves", ["shootOutKicksSaved"]]
-    ],
-    general: [
-      ["Minutes", ["minutes"]], ["Starts", ["starts"]], ["Sub ins", ["subIns"]],
-      ["Sub outs", ["subOuts"]], ["Wins", ["wins"]], ["Draws", ["draws"]],
-      ["Losses", ["losses"]], ["Yellow cards", ["yellowCards"]], ["Red cards", ["redCards"]],
-      ["Touches", ["touches"]], ["Touches in opp box", ["touchesInOppBox"]],
-      ["Progressive carries", ["progressiveCarries"]], ["Own goals", ["ownGoals"]]
-    ]
-  };
-
-
 
   var leagueShortMap = {
     "uefa.champions": "UCL",
@@ -1442,96 +1353,6 @@ var leagues = [
       }
     }
     return result;
-  }
-
-  function formatPassPercentage(value) {
-    if (typeof value !== "number" && typeof value !== "string") return "";
-    var raw = String(value).trim();
-    if (raw.length > 32) return "";
-    if (!/^\d+(?:\.\d+)?%?$/.test(raw)) return "";
-    var percent = raw.endsWith("%");
-    var number = Number(percent ? raw.slice(0, -1) : raw);
-    if (!isFinite(number) || number < 0 || number > 100) return "";
-    return Math.round(!percent && number <= 1 ? number * 100 : number) + "%";
-  }
-
-  function applySingleStatMap(prof, statMap, label) {
-    if (!prof || !statMap) return prof;
-    var p = Object.assign({}, prof);
-
-    p.seasonAppearances = (statMap["appearances"] || statMap["starts"]) ? String(statMap["appearances"] || statMap["starts"]) : "0";
-    p.seasonGoals = statMap["totalGoals"] !== undefined ? String(statMap["totalGoals"]) : "0";
-    p.seasonAssists = statMap["goalAssists"] !== undefined ? String(statMap["goalAssists"]) : "0";
-    p.seasonKeyPasses = statMap["shotAssists"] !== undefined ? String(statMap["shotAssists"]) : "0";
-    p.seasonPassPct = formatPassPercentage(statMap["passPct"]);
-    p.seasonTackles = (statMap["effectiveTackles"] || statMap["totalTackles"]) ? String(statMap["effectiveTackles"] || statMap["totalTackles"]) : "";
-    p.seasonInterceptions = statMap["interceptions"] ? String(statMap["interceptions"]) : "";
-    p.seasonShots = statMap["totalShots"] !== undefined ? String(statMap["totalShots"]) : "0";
-    p.seasonShotsOnTarget = statMap["shotsOnTarget"] !== undefined ? String(statMap["shotsOnTarget"]) : "0";
-    p.seasonSaves = statMap["saves"] ? String(statMap["saves"]) : "";
-    p.seasonCleanSheets = statMap["cleanSheet"] ? String(statMap["cleanSheet"]) : "";
-    p.seasonChances = statMap["bigChanceCreated"] ? String(statMap["bigChanceCreated"]) : "";
-
-    p.seasonYellowCards = statMap["yellowCards"] !== undefined ? String(statMap["yellowCards"]) : "0";
-    p.seasonRedCards = statMap["redCards"] !== undefined ? String(statMap["redCards"]) : "0";
-
-    var fc = statMap["foulsCommitted"] !== undefined ? statMap["foulsCommitted"] : "0";
-    var fs = statMap["foulsSuffered"] !== undefined ? statMap["foulsSuffered"] : "0";
-    p.seasonFouls = fc + " / " + fs;
-    p.seasonFoulsCommitted = String(fc);
-    p.seasonFoulsSuffered = String(fs);
-
-    if (statMap["minutes"] !== undefined && parseInt(statMap["minutes"]) > 0) {
-      p.seasonMinutes = String(statMap["minutes"]);
-      var aInt = parseInt(p.seasonAppearances || "0");
-      var mInt = parseInt(statMap["minutes"]);
-      if (mInt > 0 && aInt > 0) {
-        p.seasonMinPerApp = Math.round(mInt / aInt) + "'";
-      } else {
-        p.seasonMinPerApp = "—";
-      }
-    } else {
-      p.seasonMinutes = "0";
-      p.seasonMinPerApp = "—";
-    }
-
-    var subIn = statMap["subIns"] || "0";
-    var subOut = statMap["subOuts"] || "0";
-    p.seasonSubIns = String(subIn);
-    p.seasonSubOuts = String(subOut);
-    p.seasonSubs = String((parseInt(subIn) || 0) + (parseInt(subOut) || 0));
-
-    var curGoals = parseFloat(p.seasonGoals || "0");
-    var curShots = parseFloat(p.seasonShots || "0");
-    var curSog = parseFloat(p.seasonShotsOnTarget || "0");
-    if (curShots > 0 && curGoals >= 0) {
-      p.goalConversionRate = ((curGoals / curShots) * 100).toFixed(1) + "%";
-    } else {
-      p.goalConversionRate = "—";
-    }
-    if (curShots > 0 && curSog >= 0) {
-      p.shotAccuracy = Math.round((curSog / curShots) * 100) + "%";
-    } else if (statMap["shotPct"]) {
-      p.shotAccuracy = Math.round(parseFloat(statMap["shotPct"])) + "%";
-    } else {
-      p.shotAccuracy = "—";
-    }
-
-    var lb = statMap["accurateLongBalls"] || statMap["totalLongBalls"];
-    var kp = statMap["shotAssists"];
-    p.longBalls = (lb !== undefined && lb !== "") ? String(lb) : "0";
-    p.keyPasses = (kp !== undefined && kp !== "") ? String(kp) : "0";
-    if (p.longBalls && p.keyPasses && (p.longBalls !== "0" || p.keyPasses !== "0")) {
-      p.passDistribution = p.longBalls + " LB · " + p.keyPasses + " KP";
-    } else {
-      p.passDistribution = "—";
-    }
-
-    p.seasonStatMap = Object.assign({}, statMap);
-    if (p.seasonPassPct !== "") p.seasonStatMap["passPct"] = p.seasonPassPct;
-    if (label) p.selectedSeasonYear = label;
-
-    return p;
   }
 
   function formatGroupedScorers(items, sanitizePlainText) {
@@ -1802,118 +1623,6 @@ var leagues = [
     return { available: true, bracket: parsedBracket, seriesNote: seriesNote };
   }
 
-  function resolveTeamNameFromRef(ref, teamTabLabelFn, caches, selectedPlayerProfile, teamNameForIdFn) {
-    if (!ref || typeof ref !== "string") return { name: "", shortName: "", abbrev: "", logo: "", id: "" };
-    var labelFn = teamTabLabelFn || function(n, l, s) { return n; };
-    var nameCache = (caches && caches.nameCache) || {};
-    var shortCache = (caches && caches.shortCache) || {};
-    var abbrevCache = (caches && caches.abbrevCache) || {};
-
-    if (ref.indexOf("/faux") !== -1 || ref.indexOf("faux?") !== -1) {
-      var dMatch = ref.match(/[?&]displayName=([^&]+)/);
-      if (dMatch) {
-        try {
-          var dn = decodeURIComponent(dMatch[1].replace(/\+/g, " "));
-          var dShort = labelFn(dn, "", "short");
-          var dAbbr = labelFn(dn, "", "abbrev");
-          return { name: dn, shortName: dShort || dn, abbrev: dAbbr || dn, logo: "", id: "" };
-        } catch (e) {
-          var dn2 = dMatch[1].replace(/\+/g, " ");
-          var dShort2 = labelFn(dn2, "", "short");
-          var dAbbr2 = labelFn(dn2, "", "abbrev");
-          return { name: dn2, shortName: dShort2 || dn2, abbrev: dAbbr2 || dn2, logo: "", id: "" };
-        }
-      }
-      var nMatch = ref.match(/[?&]name=([^&]+)/);
-      if (nMatch) {
-        try {
-          var nn = decodeURIComponent(nMatch[1].replace(/\+/g, " "));
-          return { name: nn, shortName: labelFn(nn, "", "short") || nn, abbrev: labelFn(nn, "", "abbrev") || nn, logo: "", id: "" };
-        } catch (e) {
-          var nn2 = nMatch[1].replace(/\+/g, " ");
-          return { name: nn2, shortName: labelFn(nn2, "", "short") || nn2, abbrev: labelFn(nn2, "", "abbrev") || nn2, logo: "", id: "" };
-        }
-      }
-      var lMatch = ref.match(/[?&]location=([^&]+)/);
-      if (lMatch) {
-        try {
-          var ln = decodeURIComponent(lMatch[1].replace(/\+/g, " "));
-          return { name: ln, shortName: labelFn(ln, "", "short") || ln, abbrev: labelFn(ln, "", "abbrev") || ln, logo: "", id: "" };
-        } catch (e) {
-          var ln2 = lMatch[1].replace(/\+/g, " ");
-          return { name: ln2, shortName: labelFn(ln2, "", "short") || ln2, abbrev: labelFn(ln2, "", "abbrev") || ln2, logo: "", id: "" };
-        }
-      }
-      var slugM = ref.match(/[?&]slug=([^&]+)/);
-      if (slugM) {
-        try {
-          var s = decodeURIComponent(slugM[1].replace(/[-_]/g, " "));
-          var sName = s.charAt(0).toUpperCase() + s.slice(1);
-          return { name: sName, shortName: labelFn(sName, "", "short") || sName, abbrev: labelFn(sName, "", "abbrev") || sName, logo: "", id: "" };
-        } catch (e) {
-          return { name: slugM[1], shortName: slugM[1], abbrev: "FA", logo: "", id: "" };
-        }
-      }
-      return { name: "Unattached", shortName: "Free Agent", abbrev: "FA", logo: "", id: "" };
-    }
-    var tMatch = ref.match(/\/teams\/(\d+)/);
-    if (tMatch) {
-      var tid = tMatch[1];
-      var knownName = "";
-      var knownShort = "";
-      var knownAbbr = "";
-      if (nameCache[tid]) {
-        knownName = nameCache[tid];
-      } else if (teamNameForIdFn) {
-        knownName = teamNameForIdFn(tid);
-      }
-      if (shortCache[tid]) {
-        knownShort = shortCache[tid];
-      }
-      if (abbrevCache[tid]) {
-        knownAbbr = abbrevCache[tid];
-      }
-      if (selectedPlayerProfile) {
-        var p = selectedPlayerProfile;
-        if (p.clubOptions && Array.isArray(p.clubOptions)) {
-          for (var ci = 0; ci < p.clubOptions.length; ci++) {
-            if (String(p.clubOptions[ci].teamId) === String(tid)) {
-              if (!knownName && p.clubOptions[ci].name) knownName = p.clubOptions[ci].name;
-              if (!knownShort && p.clubOptions[ci].shortName) knownShort = p.clubOptions[ci].shortName;
-              if (!knownAbbr && p.clubOptions[ci].abbreviation) knownAbbr = p.clubOptions[ci].abbreviation;
-              break;
-            }
-          }
-        }
-        if (p.careerHistory && Array.isArray(p.careerHistory)) {
-          for (var chi = 0; chi < p.careerHistory.length; chi++) {
-            if (String(p.careerHistory[chi].teamId) === String(tid)) {
-              if (!knownName && p.careerHistory[chi].name) knownName = p.careerHistory[chi].name;
-              if (!knownShort && p.careerHistory[chi].shortName) knownShort = p.careerHistory[chi].shortName;
-              if (!knownAbbr && p.careerHistory[chi].abbreviation) knownAbbr = p.careerHistory[chi].abbreviation;
-              break;
-            }
-          }
-        }
-      }
-      var finalName = knownName !== "" ? knownName : ("Team " + tid);
-      if (!knownShort && finalName) {
-        knownShort = labelFn(finalName, "", "short", tid);
-      }
-      if (!knownAbbr && finalName) {
-        knownAbbr = labelFn(finalName, "", "abbrev", tid);
-      }
-      return {
-        id: tid,
-        name: finalName,
-        shortName: knownShort || finalName,
-        abbrev: knownAbbr || finalName,
-        logo: "https://a.espncdn.com/i/teamlogos/soccer/500/" + tid + ".png"
-      };
-    }
-    return { name: "", shortName: "", abbrev: "", logo: "", id: "" };
-  }
-
   function parseStats(data, helpers) {
     var sanitizePlainText = (helpers && helpers.sanitizePlainText) || function(s) { return s ? String(s) : ""; };
     var sanitizeImageUrl = (helpers && helpers.sanitizeImageUrl) || function(s) { return s ? String(s) : ""; };
@@ -1954,16 +1663,23 @@ var leagues = [
           statVal = statRegex ? statRegex[1] : disp;
         }
         var teamLogo = "";
+        var athId = safeIdentifier(String(ath.id || ""));
+        var teamId = safeIdentifier(String(team.id || ""));
         if (team.logos && team.logos[0]) {
           teamLogo = sanitizeImageUrl(String(team.logos[0].href || ""));
         } else if (team.logo) {
           teamLogo = sanitizeImageUrl(String(team.logo));
-        } else if (team.id) {
-          var safeTid = safeIdentifier(String(team.id));
-          if (safeTid !== "") teamLogo = "https://a.espncdn.com/i/teamlogos/soccer/500/" + safeTid + ".png";
+        } else if (teamId !== "") {
+          teamLogo = "https://a.espncdn.com/i/teamlogos/soccer/500/" + teamId + ".png";
         }
+        var athImage = (ath.headshot && ath.headshot.href)
+          ? sanitizeImageUrl(String(ath.headshot.href))
+          : (athId !== "" ? "https://a.espncdn.com/i/headshots/soccer/players/full/" + athId + ".png" : "");
         var entry = {
           rank: j + 1,
+          id: athId,
+          teamId: teamId,
+          image: athImage,
           name: sanitizePlainText(String(ath.displayName || ath.shortName || "Unknown")),
           jersey: sanitizePlainText(String(ath.jersey || "")),
           teamName: sanitizePlainText(String(team.displayName || team.name || "")),
@@ -2022,55 +1738,6 @@ var leagues = [
     }
     return changed ? merged : existing;
   }
-
-  function isValidEspnApiUrl(url) {
-    if (typeof url !== "string" || url.length === 0 || url.length > 1024) return false;
-    var trimmed = url.trim();
-    if (trimmed.charAt(0) === "-") return false;
-    var regex = /^https:\/\/(?:sports\.core\.api|site\.api|site\.web\.api)\.espn\.com\/(?:v2\/sports\/soccer|apis)\/[a-zA-Z0-9_.\/?:=&%+-]+$/;
-    return regex.test(trimmed);
-  }
-
-  function formatTransferValue(rawAmt, amtType, currencyObj, sanitizeFn) {
-    var sanitize = sanitizeFn || function(s) {
-      if (s === undefined || s === null) return "";
-      return String(s).replace(/<[^>]*>/g, "").replace(/["'\\\r\n\t]/g, "").trim();
-    };
-    var currSign = "€";
-    if (currencyObj) {
-      if (currencyObj.sign) {
-        currSign = sanitize(currencyObj.sign);
-      } else if (currencyObj.code === "GBP") {
-        currSign = "£";
-      } else if (currencyObj.code === "USD") {
-        currSign = "$";
-      } else if (currencyObj.code === "EUR") {
-        currSign = "€";
-      }
-    }
-    var numVal = Number(rawAmt);
-    if (!isNaN(numVal) && numVal > 0) {
-      if (numVal >= 1000000) {
-        var mVal = Math.round((numVal / 1000000) * 10) / 10;
-        return currSign + (mVal === Math.floor(mVal) ? Math.floor(mVal) : mVal) + "M";
-      } else if (numVal >= 1000) {
-        var kVal = Math.round((numVal / 1000) * 10) / 10;
-        return currSign + (kVal === Math.floor(kVal) ? Math.floor(kVal) : kVal) + "K";
-      } else {
-        return currSign + Math.round(numVal);
-      }
-    }
-    var strAmt = sanitize(String(rawAmt || "")).toLowerCase().trim();
-    var strType = sanitize(String(amtType || "")).toLowerCase().trim();
-    if (strAmt === "free" || strType === "free") return "Free Transfer";
-    if (strAmt === "loan" || strType === "loan") return "Loan";
-    if (strAmt === "undisclosed" || strType === "undisclosed") return "Undisclosed";
-    if (strType === "fee" && (rawAmt === "" || numVal === 0)) return "Undisclosed Fee";
-    if (rawAmt !== "" && isNaN(numVal)) return sanitize(String(rawAmt));
-    if (amtType !== "") return sanitize(String(amtType));
-    return "Undisclosed";
-  }
-
 
   function cleanInputText(raw, room) {
     var text = String((raw === undefined || raw === null) ? "" : raw)

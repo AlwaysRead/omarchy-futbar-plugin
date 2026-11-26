@@ -10,7 +10,6 @@ import "../components"
 import "../controllers"
 import "../models"
 import "../data/FutPreferences.js" as Preferences
-import "../data/FutComparison.js" as Comparison
 import "../views"
 import "../data/FutData.js" as FutData
 import "../services/FutNetwork.js" as FutNetwork
@@ -451,8 +450,15 @@ Panel {
   }
   function setSettingValue(key, val) { return preferenceController.setSettingValue(key, val) }
 
-  property bool showComparison: false
-  property var comparisonProfiles: []
+  property alias showComparison: profileModel.showComparison
+  property alias comparisonProfiles: profileModel.comparisonProfiles
+  readonly property int comparisonMaxPins: profileModel.comparisonMaxPins
+  function comparisonNumber(value) { return profileModel.comparisonNumber(value) }
+  function comparisonSnapshot(profile, kind, context, identity, providerStats) { return profileModel.comparisonSnapshot(profile, kind, context, identity, providerStats) }
+  function comparisonCompatible(a, b) { return profileModel.comparisonCompatible(a, b) }
+  function comparisonIndexOf(profiles, kind, id) { return profileModel.comparisonIndexOf(profiles, kind, id) }
+  function comparisonRows(profiles) { return profileModel.comparisonRows(profiles) }
+  function comparisonSameContext(profiles) { return profileModel.comparisonSameContext(profiles) }
   readonly property string comparisonKind: root.selectedPlayerProfile ? "player" : root.selectedClubProfile ? "club" : root.comparisonProfiles.length ? root.comparisonProfiles[0].kind : "player"
   readonly property string comparisonProfileId: root.selectedPlayerProfile ? String(root.statsPlayerKey || root.selectedPlayerProfile.id || "") : root.selectedClubProfile ? String(root.selectedClubProfile.id || "") : ""
   readonly property string comparisonContext: {
@@ -477,10 +483,10 @@ Panel {
       providerStats=comp ? root.playerCompStatCache[comp.url] : undefined
       if (!providerStats) return "Statistics are not available for this season and competition yet."
     }
-    var snapshot=Comparison.snapshot(p,root.comparisonKind,root.comparisonContext,root.comparisonProfileId,providerStats)
+    var snapshot=profileModel.comparisonSnapshot(p,root.comparisonKind,root.comparisonContext,root.comparisonProfileId,providerStats)
     var parts=root.comparisonContext.split(" · ")
-    snapshot.contextLabel=parts.length===2 ? parts[0]+" · "+FutData.leagueLabelForSlug(parts[1]) : "Context unavailable"
-    var result=Comparison.pin(root.comparisonProfiles,snapshot)
+    snapshot.contextLabel=parts.length===2 ? parts[0]+" · "+root.leagueLabel(parts[1]) : "Context unavailable"
+    var result=profileModel.pinComparisonCandidate(root.comparisonProfiles,snapshot)
     if (result.error) return result.error
     root.comparisonProfiles=result.profiles
     return result.updated ? "Snapshot updated." : "Added to comparison."
@@ -491,7 +497,7 @@ Panel {
     root.resetPanelScroll()
     return true
   }
-  function removeComparison(kind, id) { root.comparisonProfiles=Comparison.remove(root.comparisonProfiles,kind,id) }
+  function removeComparison(kind, id) { root.comparisonProfiles=profileModel.removeComparisonProfile(root.comparisonProfiles,kind,id) }
   function diagnosticsReport() {
     return "FutBar local preview\n" +
       "Runtime: Qt " + Qt.platform.os + "\n" +
@@ -1021,6 +1027,7 @@ Panel {
   property alias standingsSeasonOffset: competitionModel.standingsSeasonOffset
   property alias matchesSeasonOffset: competitionModel.matchesSeasonOffset
   property alias returnToMatchesAfterDetail: navigationModel.returnToMatchesAfterDetail
+  property alias returnToSearchAfterDetail: navigationModel.returnToSearchAfterDetail
   onStandingsSeasonOffsetChanged: {
     root.tournamentSeasonBracket = []
     if (root.showStandings && root.opened && panelWindow.standingsView && panelWindow.standingsView.viewMode === "bracket" && root.loadTournamentBracket) {
@@ -1219,6 +1226,9 @@ Panel {
       } else if (root.returnToMatchesAfterDetail) {
         root.returnToMatchesAfterDetail = false
         root.showMatches = true
+      } else if (root.returnToSearchAfterDetail) {
+        root.returnToSearchAfterDetail = false
+        root.showSearch = true
       }
     }
   }
@@ -1252,7 +1262,6 @@ Panel {
   property alias compStatInFlightUrl: profileModel.compStatInFlightUrl
   property alias _compStatRequestGen: profileModel._compStatRequestGen
   property alias compStatInFlightGen: profileModel.compStatInFlightGen
-  property alias _statsMinAnimActive: profileModel._statsMinAnimActive
   property alias clubAggQueue: profileModel.clubAggQueue
   property alias clubAggSums: profileModel.clubAggSums
   property alias clubAggTarget: profileModel.clubAggTarget
@@ -1261,7 +1270,8 @@ Panel {
   property alias careerAggTarget: profileModel.careerAggTarget
   property alias selectedClubProfile: profileModel.selectedClubProfile
   property alias clubProfileHistory: profileModel.clubProfileHistory
-  readonly property string profileNavBackLabel: (root.clubProfileHistory !== null) ? ("Back to " + (root.clubProfileHistory.displayName || "Club")) : "Back to search results"
+  property string profileReturnView: ""
+  readonly property string profileNavBackLabel: (root.clubProfileHistory !== null) ? ("Back to " + (root.clubProfileHistory.displayName || "Club")) : (root.profileReturnView === "stats" ? "Back to stats" : (root.profileReturnView === "standings" ? "Back to standings" : "Back to search results"))
   property alias searchClubLoading: profileModel.searchClubLoading
   property alias _pendingClubProfile: profileModel._pendingClubProfile
   property alias _clubFetchPending: profileModel._clubFetchPending
@@ -1733,8 +1743,8 @@ Panel {
     }
     var info = root.competitionInfo(slug)
     if (info && info.name) return root.sanitizePlainText(String(info.name))
-    if (slug !== "" && typeof FutData !== "undefined" && FutData.formatCompetitionName) {
-      var fmt = FutData.formatCompetitionName(slug)
+    if (slug !== "") {
+      var fmt = profileModel.formatCompetitionName(slug)
       if (fmt && fmt.full && fmt.full !== "Competition") return fmt.full
     }
     for (var i = 0; i < root.leagues.length; i++) {
@@ -2384,6 +2394,7 @@ Panel {
     }
 
     root.returnToMatchesAfterDetail = (!root.leagueMode && root.showMatches)
+    root.returnToSearchAfterDetail = root.showSearch
     root.showMatchDetail = true
     root.showSearch = false
     root.showStandings = false
@@ -2527,80 +2538,41 @@ Panel {
   }
 
   function rebuildCardStats() {
-    var yellow = []
-    for (var y = 0; y < root.rawYellowLeaders.length; y++) {
-      var ly = root.rawYellowLeaders[y]
-      var aidY = ly.athleteId
-      var athY = root.athleteMap[aidY]
-      var nameY = athY ? athY.name : (ly.name || "Player")
-      var jerseyY = athY ? athY.jersey : ""
-      var appsY = athY && athY.appearances ? athY.appearances : "—"
-      var numValY = Number(ly.value) || 0
-      var numAppsY = Number(appsY) || 0
-      // Sanity guard: a player cannot receive more than 2 yellow cards per match
-      if (appsY !== "—" && numValY > 2 && numAppsY < Math.ceil(numValY / 2)) {
-        appsY = "—"
+    function buildLeaderList(rawList, fallbackName, mode) {
+      var rows = []
+      for (var i = 0; i < rawList.length; i++) {
+        var entry = rawList[i]
+        var aid = root.safeIdentifier(String(entry.athleteId || ""))
+        var tid = root.safeIdentifier(String(entry.teamId || ""))
+        var ath = root.athleteMap[entry.athleteId]
+        var name = ath ? ath.name : (entry.name || fallbackName)
+        var jersey = ath ? ath.jersey : ""
+        var apps = ath && ath.appearances ? ath.appearances : "—"
+        var numVal = Number(entry.value) || 0
+        var numApps = Number(apps) || 0
+        // Sanity guards: cannot receive more than 2 yellow cards or 1 red card per match
+        if (apps !== "—" && ((mode === "yellow" && numVal > 2 && numApps < Math.ceil(numVal / 2)) || (mode === "red" && numVal > 1 && numApps < numVal))) {
+          apps = "—"
+        }
+        rows.push({
+          rank: i + 1,
+          id: aid,
+          teamId: tid,
+          image: aid !== "" ? root.sanitizeImageUrl("https://a.espncdn.com/i/headshots/soccer/players/full/" + aid + ".png") : "",
+          name: name,
+          jersey: jersey,
+          teamName: root.teamNameForId(entry.teamId),
+          teamLogo: entry.teamLogo,
+          appearances: apps,
+          value: entry.value
+        })
       }
-      var teamNameY = root.teamNameForId(ly.teamId)
-      yellow.push({
-        rank: y + 1,
-        name: nameY,
-        jersey: jerseyY,
-        teamName: teamNameY,
-        teamLogo: ly.teamLogo,
-        appearances: appsY,
-        value: ly.value
-      })
+      return root.sortLeaders(rows)
     }
-    root.statsYellow = root.sortLeaders(yellow)
 
-    var red = []
-    for (var r = 0; r < root.rawRedLeaders.length; r++) {
-      var lr = root.rawRedLeaders[r]
-      var aidR = lr.athleteId
-      var athR = root.athleteMap[aidR]
-      var nameR = athR ? athR.name : (lr.name || "Player")
-      var jerseyR = athR ? athR.jersey : ""
-      var appsR = athR && athR.appearances ? athR.appearances : "—"
-      var numValR = Number(lr.value) || 0
-      var numAppsR = Number(appsR) || 0
-      // Sanity guard: a player cannot receive more than 1 red card per match
-      if (appsR !== "—" && numValR > 1 && numAppsR < numValR) {
-        appsR = "—"
-      }
-      var teamNameR = root.teamNameForId(lr.teamId)
-      red.push({
-        rank: r + 1,
-        name: nameR,
-        jersey: jerseyR,
-        teamName: teamNameR,
-        teamLogo: lr.teamLogo,
-        appearances: appsR,
-        value: lr.value
-      })
-    }
-    root.statsRed = root.sortLeaders(red)
-
-    var saves = []
-    for (var s = 0; s < root.rawSavesLeaders.length; s++) {
-      var ls = root.rawSavesLeaders[s]
-      var aidS = ls.athleteId
-      var athS = root.athleteMap[aidS]
-      var nameS = athS ? athS.name : (ls.name || "Goalkeeper")
-      var jerseyS = athS ? athS.jersey : ""
-      var appsS = athS && athS.appearances ? athS.appearances : "—"
-      var teamNameS = root.teamNameForId(ls.teamId)
-      saves.push({
-        rank: s + 1,
-        name: nameS,
-        jersey: jerseyS,
-        teamName: teamNameS,
-        teamLogo: ls.teamLogo,
-        appearances: appsS,
-        value: ls.value
-      })
-    }
-    root.statsSaves = root.sortLeaders(saves)
+    root.statsYellow = buildLeaderList(root.rawYellowLeaders, "Player", "yellow")
+    root.statsRed = buildLeaderList(root.rawRedLeaders, "Player", "red")
+    root.statsSaves = buildLeaderList(root.rawSavesLeaders, "Goalkeeper", "saves")
   }
 
   function parseCoreLeaders(data) {
@@ -3789,8 +3761,10 @@ Panel {
     root.statsAssists = []
     root.statsYellow = []
     root.statsRed = []
+    root.statsSaves = []
     root.rawYellowLeaders = []
     root.rawRedLeaders = []
+    root.rawSavesLeaders = []
     root.athleteMap = ({})
     root.standingsGroups = []
     root.standingsGroupIndex = 0
@@ -5735,7 +5709,7 @@ Panel {
             var lgo = root.sanitizeImageUrl(String(lg.logos[0].href || ""))
             if (lgo !== "") root.tournamentLogo = lgo
           }
-          if (res.goals.length === 0 && res.assists.length === 0 && root.statsYellow.length === 0 && root.statsRed.length === 0) {
+          if (res.goals.length === 0 && res.assists.length === 0 && root.statsYellow.length === 0 && root.statsRed.length === 0 && root.statsSaves.length === 0) {
             root.statsError = "No statistics available for this season"
           }
 
@@ -6224,7 +6198,7 @@ Panel {
     onTriggered: root.performSearch()
   }
 
-  FutProfileRequests { id: profileRequests; root: root }
+  FutProfileRequests { id: profileRequests; root: root; model: profileModel }
   readonly property var searchRequest: profileRequests.searchRequest
   readonly property var searchPlayerDetailRequest: profileRequests.searchPlayerDetailRequest
   readonly property var searchPlayerStatsRequest: profileRequests.searchPlayerStatsRequest
@@ -6263,6 +6237,10 @@ Panel {
     clubFetchTimeoutTimer.stop()
     searchDebounceTimer.restart()
   }
+  function flushSearch() {
+    searchDebounceTimer.stop()
+    root.performSearch()
+  }
   function performSearch() {
     var q = root.searchQuery.trim()
     if (q.length < 2) {
@@ -6278,6 +6256,50 @@ Panel {
     searchRequest.running = true
   }
 
+  function openStatsPlayerProfile(entry) {
+    if (!entry || !entry.id || String(entry.id) === "") return
+    var lg = root.league !== "all" ? root.league : ""
+    root.openPlayerSearchDetail({
+      id: String(entry.id),
+      displayName: entry.name || "Player",
+      subtitle: entry.teamName || "",
+      description: root.tournamentName || root.leagueLabel(),
+      leagueSlug: lg,
+      image: entry.image || entry.teamLogo || "",
+      webUrl: ""
+    })
+    root.profileReturnView = "stats"
+    root.showStats = false
+    root.showSearch = true
+  }
+
+  function openStandingsClubProfile(entry) {
+    if (!entry || !entry.teamId || String(entry.teamId) === "") return
+    var lg = root.league !== "all" ? root.league : ""
+    root.openClubSearchDetail({
+      id: String(entry.teamId),
+      displayName: entry.teamName || "Club",
+      subtitle: root.tournamentName || root.leagueLabel(),
+      leagueSlug: lg,
+      image: entry.logo || "",
+      webUrl: ""
+    })
+    root.profileReturnView = "standings"
+    root.showStandings = false
+    root.showSearch = true
+  }
+
+  function restoreProfileReturnView() {
+    if (root.profileReturnView === "stats") {
+      root.showSearch = false
+      root.showStats = true
+    } else if (root.profileReturnView === "standings") {
+      root.showSearch = false
+      root.showStandings = true
+    }
+    root.profileReturnView = ""
+  }
+
   function navigateBackFromProfile() {
     if (root.clubProfileHistory) {
       root.selectedClubProfile = root.clubProfileHistory
@@ -6288,12 +6310,8 @@ Panel {
       return
     }
     if (root.selectedPlayerProfile) {
-      if (root.searchTab !== "search") {
-        root.selectedPlayerProfile = null
-        root.resetPanelScroll()
-        return
-      }
       root.selectedPlayerProfile = null
+      root.restoreProfileReturnView()
       root.resetPanelScroll()
       return
     }
@@ -6301,6 +6319,7 @@ Panel {
       root.selectedClubProfile = null
       root.searchClubLoading = false
       root._pendingClubProfile = null
+      root.restoreProfileReturnView()
       root.resetPanelScroll()
       return
     }
@@ -6345,8 +6364,12 @@ Panel {
            l.indexOf("international") !== -1
   }
 
+  function formatPassPercentage(value) {
+    return profileModel.formatPassPercentage(value)
+  }
+
   function formatCompetitionName(lg) {
-    return FutData.formatCompetitionName(lg)
+    return profileModel.formatCompetitionName(lg)
   }
 
   function currentSeasonComps() {
@@ -6366,34 +6389,14 @@ Panel {
     root.applyPlayerStatsView()
   }
 
-  Timer {
-    id: statsBarAnimTimer
-    interval: 320
-    repeat: false
-    onTriggered: {
-      root._statsMinAnimActive = false
-      if (root.compStatInFlightUrl === "" && (!root.playerCompStatQueue || root.playerCompStatQueue.length === 0)) {
-        root.playerStatsLoading = false
-      }
-    }
-  }
-
-  function triggerStatsBarAnimation() {
-    root._statsMinAnimActive = true
-    root.playerStatsLoading = true
-    statsBarAnimTimer.restart()
-  }
-
   function selectPlayerTournament(tIdx) {
     var prof = root.selectedPlayerProfile
     if (!prof) return
     prof.selectedCompIndex = tIdx
-    root.selectedPlayerProfile = Object.assign({}, prof)
     root._compStatRequestGen++
     root.playerCompStatQueue = []
     root.compStatInFlightUrl = ""
     searchCompQueueRequest.running = false
-    root.triggerStatsBarAnimation()
     root.applyPlayerStatsView()
   }
 
@@ -6404,7 +6407,6 @@ Panel {
       var comps = root.currentSeasonComps()
       if (prof.selectedCompIndex === undefined || prof.selectedCompIndex < 0 || prof.selectedCompIndex >= comps.length) {
         prof.selectedCompIndex = 0
-        root.selectedPlayerProfile = Object.assign({}, prof)
       }
     }
     if (tab === "career") {
@@ -6414,13 +6416,12 @@ Panel {
     root.playerCompStatQueue = []
     root.compStatInFlightUrl = ""
     searchCompQueueRequest.running = false
-    root.triggerStatsBarAnimation()
     root.applyPlayerStatsView()
   }
 
   function changePlayerSeason(delta) {
     if (!root.selectedPlayerProfile || !root.selectedPlayerProfile.availableSeasons || root.selectedPlayerProfile.availableSeasons.length === 0) return
-    var prof = Object.assign({}, root.selectedPlayerProfile)
+    var prof = root.selectedPlayerProfile
     var seasons = prof.availableSeasons
     var curIdx = prof.selectedSeasonIndex || 0
     var nextIdx = curIdx + delta
@@ -6429,12 +6430,10 @@ Panel {
     prof.selectedSeasonIndex = nextIdx
     prof.selectedCompIndex = 0
     if (prof.clubFilterId && prof.clubFilterId !== "all") prof.clubFilterId = "all"
-    root.selectedPlayerProfile = Object.assign({}, prof)
     root._compStatRequestGen++
     root.playerCompStatQueue = []
     root.compStatInFlightUrl = ""
     searchCompQueueRequest.running = false
-    root.triggerStatsBarAnimation()
     root.applyPlayerStatsView()
   }
 
@@ -6450,7 +6449,7 @@ Panel {
       }
     }
     if (toQueue.length === 0 && root.compStatInFlightUrl === "") {
-      if (!root._statsMinAnimActive) root.playerStatsLoading = false
+      root.playerStatsLoading = false
       return
     }
     if (toQueue.length > 0) {
@@ -6462,9 +6461,7 @@ Panel {
   function _fetchNextCompQueue() {
     if (root.compStatInFlightUrl !== "") return
     if (!root.playerCompStatQueue || root.playerCompStatQueue.length === 0) {
-      if (!root._statsMinAnimActive) {
-        root.playerStatsLoading = false
-      }
+      root.playerStatsLoading = false
       return
     }
     var nextUrl = root.playerCompStatQueue.shift()
@@ -6486,7 +6483,7 @@ Panel {
   function applySingleStatMap(statMap, label) {
     var prof = root.selectedPlayerProfile
     if (!prof) return
-    root.selectedPlayerProfile = FutData.applySingleStatMap(prof, statMap, label)
+    root.selectedPlayerProfile = profileModel.applySingleStatMap(prof, statMap, label)
   }
 
   function applyPlayerStatsView() {
@@ -6618,13 +6615,12 @@ Panel {
       root.playerStatsLoading = true
       root.fetchPendingCompStats(pendingUrls)
     } else if (root.compStatInFlightUrl === "" && (!root.playerCompStatQueue || root.playerCompStatQueue.length === 0)) {
-      if (!root._statsMinAnimActive) {
-        root.playerStatsLoading = false
-      }
+      root.playerStatsLoading = false
     }
   }
 
   function openPlayerSearchDetail(item) {
+    root.profileReturnView = ""
     if (root.selectedClubProfile) {
       root.clubProfileHistory = root.selectedClubProfile
     }
@@ -6640,7 +6636,6 @@ Panel {
     root.compStatInFlightUrl = ""
     root._compStatRequestGen = 0
     root.compStatInFlightGen = 0
-    root._statsMinAnimActive = false
     root.clubNameQueue = []
     root.transferTeamQueue = []
     root._transferTeamInFlight = ""
@@ -6662,13 +6657,16 @@ Panel {
       jersey: "", age: "", position: "", displayHeight: "", displayWeight: "",
       citizenship: "", birthplace: "", dateOfBirth: "", status: "Active",
       headshot: item ? item.image : "", flag: "",
+      teamId: item && item.teamId ? String(item.teamId) : "",
       teamName: item ? root.sanitizePlainText(String(item.subtitle || "")) : "",
-      teamCrest: "", leagueName: item ? root.sanitizePlainText(String(item.description || "")) : "",
+      teamCrest: "", leagueSlug: item && item.leagueSlug ? String(item.leagueSlug) : "",
+      leagueName: item ? root.sanitizePlainText(String(item.description || "")) : "",
       careerAppearances: "", careerGoals: "", careerAssists: "", careerKeyPasses: "",
       careerPasses: "", careerPassPct: "", careerFreeKicks: "", careerTackles: "",
       careerInterceptions: "", careerShots: "", careerShotsOnTarget: "", careerSaves: "",
       careerCleanSheets: "", careerHistory: [], seasonAppearances: "", seasonGoals: "",
       seasonAssists: "", seasonMinutes: "", seasonSubIns: "", seasonSubOuts: "",
+      seasonGoalsConceded: "", seasonShotsFaced: "", seasonSavePct: "", seasonPenaltySaves: "",
       careerStatMap: null, seasonStatMap: null, teamSeasonMap: null, careerAggDone: false,
       clubOptions: [], clubStatMap: null, clubAggCache: ({}), clubFilterId: "all",
       clubFilterLoading: false, transferInfo: "", transferFetched: false, transferHistory: [],
@@ -6874,13 +6872,12 @@ Panel {
   function selectClubFilter(teamId) {
     var p = root.selectedPlayerProfile
     if (!p) return
-    root.triggerStatsBarAnimation()
     if (!p.clubAggCache) p.clubAggCache = ({})
     if (teamId !== "all" && p.clubAggCache[teamId]) {
       p.clubFilterId = teamId
       p.clubStatMap = p.clubAggCache[teamId]
       p.clubFilterLoading = false
-      root.selectedPlayerProfile = Object.assign({}, p)
+      root.playerStatsLoading = false
       root.applySingleStatMap(p.clubStatMap, root.clubFilterLabel(teamId))
       return
     }
@@ -6888,7 +6885,6 @@ Panel {
     p.clubStatMap = null
     p.clubFilterLoading = teamId !== "all"
     if (teamId === "all") {
-      root.selectedPlayerProfile = Object.assign({}, p)
       root.applyPlayerStatsView()
       return
     }
@@ -6953,7 +6949,7 @@ Panel {
     p.clubAggCache[root.clubAggTarget] = out
     if (finished) {
       p.clubFilterLoading = false
-      if (!root._statsMinAnimActive) root.playerStatsLoading = false
+      root.playerStatsLoading = false
     }
     root.selectedPlayerProfile = Object.assign({}, p)
     root.applySingleStatMap(out, root.clubFilterLabel(root.clubAggTarget))
@@ -7028,6 +7024,7 @@ Panel {
   }
 
   function openClubSearchDetail(item) {
+    root.profileReturnView = ""
     root.clubProfileHistory = null
     root.selectedPlayerProfile = null
     root.searchClubCardTab = "overview"

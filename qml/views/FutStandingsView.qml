@@ -19,6 +19,8 @@ Column {
   width: parent ? parent.width : 0
   spacing: Style.space(12)
   FutRequestStatus {
+    id: standingsRequestStatus
+    visible: standingsView.viewMode === "table" && !!standingsRequestStatus.failure
     request: root ? root.standingsRequest : null
     error: root ? root.standingsError : ""
     hasData: root ? root.standings.length > 0 : false
@@ -28,7 +30,8 @@ Column {
   }
 
   FutRequestStatus {
-    visible: standingsView.viewMode === "bracket" && !!root && !!failure
+    id: bracketRequestStatus
+    visible: standingsView.viewMode === "bracket" && !!root && !!bracketRequestStatus.failure
     request: root ? (root.bracketRequests.filter(function(r) { return r.errorText !== "" })[0] || root.bracketRequests[0]) : null
     error: root ? root.tournamentBracketError : ""
     hasData: root ? root.tournamentSeasonBracket.length > 0 : false
@@ -313,6 +316,7 @@ Column {
             Rectangle {
               id: rowRect
               readonly property var entry: modelData
+              readonly property bool canOpenClub: !!(root && entry && entry.teamId && String(entry.teamId) !== "")
               readonly property bool favorite: root ? root.isFavoriteStanding(modelData) : false
               readonly property color zoneColor: root ? root.standingsZoneColor(modelData) : "transparent"
               readonly property bool hasZone: root ? root.standingsZoneFor(modelData) !== "" : false
@@ -323,7 +327,20 @@ Column {
               width: parent.width
               height: standingsView.standingsRowHeight
               radius: Style.cornerRadius
-              color: rowTint
+              color: (rowAction.containsMouse && canOpenClub && !favorite)
+                ? Util.alpha(root ? root.contentForeground : Commons.Color.foreground, 0.06)
+                : rowTint
+              Behavior on color { ColorAnimation { duration: 120 } }
+
+              FutActionArea {
+                id: rowAction
+                anchors.fill: parent
+                enabled: rowRect.canOpenClub
+                hoverEnabled: rowRect.canOpenClub
+                cursorShape: rowRect.canOpenClub ? Qt.PointingHandCursor : Qt.ArrowCursor
+                actionLabel: "Open " + String(rowRect.entry.teamName || "club") + " profile"
+                onActivated: if (root && root.openStandingsClubProfile) root.openStandingsClubProfile(rowRect.entry)
+              }
 
               Rectangle {
                 id: zoneBar

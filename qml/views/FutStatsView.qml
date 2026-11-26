@@ -33,7 +33,7 @@ Column {
             id: statsInnerCol
             width: parent.width
             spacing: Style.space(12)
-            opacity: (root.statsLoading && root.statsGoals.length === 0 && root.statsAssists.length === 0 && root.statsYellow.length === 0) ? 0.15 : (root.statsLoading ? 0.85 : 1.0)
+            opacity: (root.statsLoading && statsView.currentStatsCount === 0) ? 0.15 : (root.statsLoading ? 0.85 : 1.0)
             Behavior on opacity { NumberAnimation { duration: 180 } }
 
             Row {
@@ -292,14 +292,40 @@ Column {
             delegate: Item {
               id: statRow
               required property var modelData
+              readonly property bool canOpenPlayer: !!(root && modelData && modelData.id && String(modelData.id) !== "")
+              readonly property color accentTint: root.statsCategory === "yellow" ? "#eab308" : (root.statsCategory === "red" ? "#ef4444" : root.favoriteTeamAccent)
               width: parent ? parent.width : 0
               height: Style.space(32)
 
               Rectangle {
                 anchors.fill: parent
                 color: root.contentForeground
-                opacity: statRow.modelData.rank % 2 === 1 ? 0.03 : 0.0
+                opacity: rowAction.containsMouse && statRow.canOpenPlayer ? 0.08 : (statRow.modelData.rank % 2 === 1 ? 0.03 : 0.0)
                 radius: Style.space(4)
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+              }
+
+              Rectangle {
+                visible: statRow.modelData.rank <= 3
+                width: 2
+                radius: 1
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.topMargin: Style.space(5)
+                anchors.bottomMargin: Style.space(5)
+                color: statRow.accentTint
+                opacity: statRow.modelData.rank === 1 ? 0.95 : (statRow.modelData.rank === 2 ? 0.65 : 0.4)
+              }
+
+              FutActionArea {
+                id: rowAction
+                anchors.fill: parent
+                enabled: statRow.canOpenPlayer
+                hoverEnabled: statRow.canOpenPlayer
+                cursorShape: statRow.canOpenPlayer ? Qt.PointingHandCursor : Qt.ArrowCursor
+                actionLabel: "Open " + String(statRow.modelData.name || "player") + " profile"
+                onActivated: if (root && root.openStatsPlayerProfile) root.openStatsPlayerProfile(statRow.modelData)
               }
 
               Row {
@@ -310,7 +336,7 @@ Column {
                   width: Style.space(20)
                   height: parent.height
                   text: statRow.modelData.rank
-                  color: statRow.modelData.rank <= 3 ? root.favoriteTeamAccent : Qt.darker(root.contentForeground, 1.5)
+                  color: statRow.modelData.rank <= 3 ? statRow.accentTint : Qt.darker(root.contentForeground, 1.5)
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.caption
                   font.bold: statRow.modelData.rank <= 3
@@ -382,7 +408,7 @@ Column {
                   width: Style.space(48)
                   height: parent.height
                   text: statRow.modelData.value
-                  color: root.contentForeground
+                  color: statRow.modelData.rank <= 3 ? statRow.accentTint : root.contentForeground
                   font.family: root.contentFontFamily
                   font.pixelSize: Style.font.bodySmall
                   font.bold: true
@@ -396,7 +422,7 @@ Column {
           }
 
           LoadingOverlay {
-            active: root.statsLoading && root.statsGoals.length === 0 && root.statsAssists.length === 0 && root.statsYellow.length === 0
+            active: root.statsLoading && statsView.currentStatsCount === 0
             text: "Fetching statistics…"
           }
         }

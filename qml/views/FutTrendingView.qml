@@ -614,8 +614,6 @@ Column {
       onClicked: {
         if (trendingView.dayOffset !== -1) {
           trendingView.dayOffset = -1
-          trendingView.rawMatches = []
-          trendingView.refresh(true)
         }
       }
     }
@@ -638,8 +636,6 @@ Column {
       onClicked: {
         if (trendingView.dayOffset !== 0) {
           trendingView.dayOffset = 0
-          trendingView.rawMatches = []
-          trendingView.refresh(true)
         }
       }
     }
@@ -662,8 +658,6 @@ Column {
       onClicked: {
         if (trendingView.dayOffset !== 1) {
           trendingView.dayOffset = 1
-          trendingView.rawMatches = []
-          trendingView.refresh(true)
         }
       }
     }
@@ -715,7 +709,7 @@ Column {
           Accessible.name: tooltipText || text || "Action"
 
           height: Style.space(24)
-          text: "Live"
+          text: trendingView.liveMatchesCount > 0 ? ("Live (" + trendingView.liveMatchesCount + ")") : "Live"
           tooltipText: "Live Matches (2)"
           fontFamily: root ? root.contentFontFamily : Style.font.family
           foreground: root ? root.contentForeground : Commons.Color.foreground
@@ -875,7 +869,8 @@ Column {
             anchors.fill: parent
             radius: Style.space(4)
             color: root ? root.contentForeground : Commons.Color.foreground
-            opacity: headerMouseArea.containsMouse ? 0.05 : 0.0
+            opacity: headerMouseArea.containsMouse ? 0.06 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
           }
 
           FutActionArea {
@@ -1290,6 +1285,7 @@ Column {
               radius: Style.space(4)
               color: root ? root.contentForeground : Commons.Color.foreground
               opacity: showMoreMouseArea.containsMouse ? 0.08 : 0.03
+              Behavior on opacity { NumberAnimation { duration: 120 } }
             }
 
             FutActionArea {

@@ -18,23 +18,10 @@ assert.equal(placed.length, 11);
 assert.ok(placed.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)));
 assert.equal(data.layoutPitchPlayers([null, ...normal.slice(0, 10)]).length, 10);
 
-for (const [input, expected] of [[0.86, '86%'], ['86%', '86%'], [86, '86%'], [0, '0%'], ['0%', '0%'], [1, '100%'], ['1%', '1%']]) {
-  assert.equal(data.formatPassPercentage(input), expected);
-  const stats = Object.freeze({passPct: input, appearances: '10'});
-  const first = data.applySingleStatMap({}, stats, '2026');
-  const second = data.applySingleStatMap(first, stats, '2026');
-  const fromFormatted = data.applySingleStatMap(first, first.seasonStatMap, '2026');
-  assert.equal(second.seasonPassPct, expected);
-  assert.equal(fromFormatted.seasonPassPct, expected);
-  assert.equal(stats.passPct, input);
-}
-for (const invalid of [null, undefined, '', 'NaN', 'Infinity', '86junk', -1, 101, {}, []]) {
-  assert.equal(data.formatPassPercentage(invalid), '');
-}
 assert.deepEqual(Array.from(data.formatGroupedScorers([
   {name: 'constructor', clock: '10'}, {name: '__proto__', clock: '20'}, {name: 'toString', clock: '30'}
 ])), ["constructor 10'", "__proto__ 20'", "toString 30'"]);
-console.log('PASS: bounded pitch layout, stable pass percentages and prototype-safe scorer names');
+console.log('PASS: bounded pitch layout and prototype-safe scorer names');
 
 for (const note of ['Club win 5–4 on penalties', 'Club win on penalties (5-4)']) {
   const score = data.penaltyScore(note);

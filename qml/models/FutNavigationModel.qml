@@ -8,6 +8,7 @@ QtObject {
   property bool showTrending: false
   property bool returnToTrendingAfterDetail: false
   property bool returnToMatchesAfterDetail: false
+  property bool returnToSearchAfterDetail: false
   property int keyboardSelectedMainMatchIndex: -1
   property var teams: []
   property string resolvedTeamId: ""

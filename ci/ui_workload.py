@@ -61,7 +61,6 @@ import qs.Commons
 import "qml/panels"
 import "qml/views"
 import "qml/components"
-import "qml/data/FutComparison.js" as Comparison
 ShellRoot {
  id: test
  property int phase: -1
@@ -113,13 +112,13 @@ ShellRoot {
   if(phase===7) {panel.showSettings=true}
   if(phase===8) {news.openArticle(news.articles[0])}
   if(phase===9) {
-   panel.comparisonProfiles=[Comparison.snapshot({id:"123",fullName:"Lamine Yamal"},"player","2026 · esp.1","123",{appearances:"20",minutes:"1500",totalGoals:"12",goalAssists:"9",totalShots:"30",shotsOnTarget:"18"})]
+   panel.comparisonProfiles=[panel.comparisonSnapshot({id:"123",fullName:"Lamine Yamal"},"player","2026 · esp.1","123",{appearances:"20",minutes:"1500",totalGoals:"12",goalAssists:"9",totalShots:"30",shotsOnTarget:"18"})]
   }
   if(phase===10) {
-   panel.comparisonProfiles=panel.comparisonProfiles.concat([Comparison.snapshot({id:"456",fullName:"Robert Lewandowski"},"player","2026 · esp.1","456",{appearances:"21",minutes:"1700",totalGoals:"18",goalAssists:"4",totalShots:"40",shotsOnTarget:"25"})])
+   panel.comparisonProfiles=panel.comparisonProfiles.concat([panel.comparisonSnapshot({id:"456",fullName:"Robert Lewandowski"},"player","2026 · esp.1","456",{appearances:"21",minutes:"1700",totalGoals:"18",goalAssists:"4",totalShots:"40",shotsOnTarget:"25"})])
   }
   if(phase===11 || phase===12) {
-   panel.comparisonProfiles=panel.comparisonProfiles.concat([Comparison.snapshot({id:String(phase),fullName:phase===11 ? "Jude Bellingham" : "Kylian Mbappé"},"player","2026 · esp.1",String(phase),{appearances:"22",minutes:"1800",totalGoals:"15",goalAssists:"8",totalShots:"35",shotsOnTarget:"20"})])
+   panel.comparisonProfiles=panel.comparisonProfiles.concat([panel.comparisonSnapshot({id:String(phase),fullName:phase===11 ? "Jude Bellingham" : "Kylian Mbappé"},"player","2026 · esp.1",String(phase),{appearances:"22",minutes:"1800",totalGoals:"15",goalAssists:"8",totalShots:"35",shotsOnTarget:"20"})])
   }
   if(phase===13) {
    panel.selectedPlayerProfile=Object.assign({},test.playerFixture,{id:"123",fullName:"Lamine Yamal",shortName:"Yamal",teamCrest:"",teamName:"Barcelona",headshot:"",status:"Active"})

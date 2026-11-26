@@ -12,7 +12,7 @@ class PlayerHistoryTests(unittest.TestCase):
     def test_filters_and_failed_refresh(self):
         with tempfile.TemporaryDirectory(prefix='futbar-history-') as directory:
             work=Path(directory)
-            for relative in ('qml/controllers/FutPlayerHistory.qml','qml/controllers/FutApiRequest.qml','qml/data/FutPlayerHistory.js','qml/services/FutNetwork.js'):
+            for relative in ('qml/controllers/FutPlayerHistory.qml','qml/controllers/FutApiRequest.qml','qml/services/FutNetwork.js'):
                 dest=work/relative;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy(ROOT/relative,dest)
             (work/'lib').mkdir()
             shutil.copy(ROOT/'tests/fixtures/player-gamelog.json',work/'lib/data.json')
@@ -51,7 +51,15 @@ ShellRoot {
    else if (test.phase===1 && history.error) {
     if (history.matches.length!==3 || history.retryInSeconds===0) {console.error("HISTORY_CACHE_FAILURE");Qt.quit();return}
     history.athleteId="456";test.phase=2
-   } else if (test.phase===2 && history.matches.length===0 && history.competition==="") {console.log("HISTORY_PASS");Qt.quit()}
+   } else if (test.phase===2 && history.matches.length===0 && history.competition==="") {
+    if (history.requestUrl("$(touch /tmp/no)",2026,"")!=="" || history.requestUrl("123",2026,"eng.1&url=evil")!=="" || history.requestUrl("123",1979,"")!=="") {console.error("HISTORY_URL_FAILURE");Qt.quit();return}
+    if (!history.requestUrl("123",2025,"eng.1").endsWith("?season=2025&league=eng.1")) {console.error("HISTORY_URL_BUILD_FAILURE");Qt.quit();return}
+    var sample=history.parse(null)
+    if (sample.matches.length!==0) {console.error("HISTORY_EMPTY_FAILURE");Qt.quit();return}
+    var missingNames=history.parse({names:[],events:{"1":{gameDate:"2026-10-01",opponent:{displayName:"Club"},score:"1-0"}},seasonTypes:[{categories:[{events:[{eventId:"1",stats:["2"]}]}]}]})
+    if (missingNames.matches.length!==1 || missingNames.matches[0].goals!=="—" || missingNames.matches[0].rating!=="—") {console.error("HISTORY_MISSING_NAMES_FAILURE");Qt.quit();return}
+    console.log("HISTORY_PASS");Qt.quit()
+   }
   }
  }
 }

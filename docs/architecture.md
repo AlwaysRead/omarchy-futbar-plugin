@@ -12,12 +12,12 @@ install the plugin. Its entry point is `qml/FutBar.qml`.
 ├── qml/
 │   ├── FutBar.qml                 # Bar widget and panel loader
 │   ├── panels/FutBarPanel.qml     # Composition, compatibility facade and domain logic
-│   ├── models/                    # Profile, fixture, competition, detail and navigation state
+│   ├── models/                    # Profile, comparison, fixture, competition, detail and navigation state
 │   ├── controllers/
-│   │   ├── FutPlayerHistory.qml   # Season/competition history requests
+│   │   ├── FutPlayerHistory.qml   # Season/competition history requests and gamelog parsing
 │   │   ├── FutApiRequest.qml      # Single-flight, bounded requests and stale data
 │   │   ├── FutFixtureController.qml # Existing fixture fetch pipeline
-│   │   ├── FutProfileRequests.qml # Existing profile/search requests and parsers
+│   │   ├── FutProfileRequests.qml # Native QML profile/search requests and parsers
 │   │   ├── FutNotificationController.qml # Desktop notification delivery
 │   │   ├── FutPreferenceController.qml # Preference persistence and reset
 │   │   ├── FutFollowedMatches.qml # Bounded followed-schedule aggregation
@@ -38,10 +38,8 @@ install the plugin. Its entry point is `qml/FutBar.qml`.
 │   │   ├── FutRemoteImage.qml / FutNewsPhoto.qml
 │   │   └── ...                    # Loading and searchable dropdown controls
 │   ├── data/
-│   │   ├── FutPlayerHistory.js    # Bounded named-stat parsing and filter URLs
 │   │   ├── FutMatches.js          # Schedule normalization and reminders
 │   │   ├── FutPreferences.js      # Typed/versioned settings and quiet hours
-│   │   ├── FutComparison.js       # Context-preserving statistic snapshots
 │   │   └── FutData.js / FutExtras.js
 │   └── services/
 │       ├── FutNetwork.js          # Fixed helper commands and URL policy

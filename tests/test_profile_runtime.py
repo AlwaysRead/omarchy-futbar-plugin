@@ -56,6 +56,39 @@ ShellRoot {
    if (test.ticks>100) { console.error("PROFILE_TIMEOUT",test.phase,panel._clubFetchPending); Qt.quit() }
    if (test.phase === 0 && test.ticks > 2) {
     if(panel.openComparison()) {console.error("EMPTY_COMPARISON_FAILURE");Qt.quit();return}
+    if(panel.comparisonNumber(undefined)!=="—" || panel.comparisonNumber("0")!=="0" || panel.comparisonNumber("12 minutes")!=="—") {console.error("COMPARISON_NUMBER_FAILURE");Qt.quit();return}
+    var cmpA=panel.comparisonSnapshot({id:"1",fullName:"Player",seasonGoals:"2"},"player","2026 · esp.1")
+    var cmpB=panel.comparisonSnapshot({id:"2",fullName:"Player 2"},"player","2026 · esp.1")
+    if(!panel.comparisonCompatible(cmpA,cmpB) || panel.comparisonCompatible(cmpA,Object.assign({},cmpB,{context:""})) || panel.comparisonCompatible(cmpA,Object.assign({},cmpB,{kind:"club"})) || cmpB.values[0].value!=="—") {console.error("COMPARISON_COMPAT_FAILURE");Qt.quit();return}
+    var det=panel.comparisonSnapshot({id:"9",fullName:"Detailed",seasonGoals:"999"},"player","2026 · esp.1","9",{totalGoals:"0",minutes:"180",shotsOnTarget:"4"})
+    if(det.values[2].value!=="0" || det.values[3].value!=="—" || det.values[1].value!=="180" || panel.comparisonRows([det,det]).length!==3) {console.error("COMPARISON_PROVIDER_FAILURE");Qt.quit();return}
+    var pctCases=[[0.86,"86%"],["86%","86%"],[86,"86%"],[0,"0%"],["0%","0%"],[1,"100%"],["1%","1%"]]
+    for(var pi=0;pi<pctCases.length;pi++) {
+     var pctIn=pctCases[pi][0], pctExp=pctCases[pi][1]
+     if(panel.formatPassPercentage(pctIn)!==pctExp) {console.error("PASS_PCT_FAILURE",pctIn);Qt.quit();return}
+     panel.selectedPlayerProfile={id:"1",fullName:"Pct"}
+     panel.applySingleStatMap({passPct:pctIn,appearances:"10"},"2026")
+     panel.applySingleStatMap({passPct:pctIn,appearances:"10"},"2026")
+     panel.applySingleStatMap(panel.selectedPlayerProfile.seasonStatMap,"2026")
+     if(panel.selectedPlayerProfile.seasonPassPct!==pctExp) {console.error("STAT_MAP_REPEAT_FAILURE",pctIn,panel.selectedPlayerProfile.seasonPassPct);Qt.quit();return}
+    }
+    var badPct=[null,undefined,"","NaN","Infinity","86junk",-1,101,{},[]]
+    for(var bi=0;bi<badPct.length;bi++) {
+     if(panel.formatPassPercentage(badPct[bi])!=="") {console.error("BAD_PCT_FAILURE",bi);Qt.quit();return}
+    }
+    panel.selectedPlayerProfile={id:"77",fullName:"Keeper",position:"Goalkeeper"}
+    panel.applySingleStatMap({appearances:"20",saves:"45",goalsConceded:"15",cleanSheet:"8"},"2026")
+    if(panel.selectedPlayerProfile.seasonSavePct!=="75%" || panel.selectedPlayerProfile.seasonShotsFaced!=="60" || panel.selectedPlayerProfile.seasonGoalsConceded!=="15") {
+     console.error("GK_STAT_MAP_FAILURE",panel.selectedPlayerProfile.seasonSavePct,panel.selectedPlayerProfile.seasonShotsFaced);Qt.quit();return
+    }
+    var parsedStats=panel.parseStats({stats:[{name:"goals",leaders:[{value:12,athlete:{id:"99",displayName:"Leader One",jersey:"9"},team:{id:"83",displayName:"Fixture club"}}]}]})
+    if(!parsedStats.goals.length || parsedStats.goals[0].id!=="99" || parsedStats.goals[0].teamId!=="83") {
+     console.error("PARSE_STATS_ID_FAILURE",JSON.stringify(parsedStats));Qt.quit();return
+    }
+    panel.rawSavesLeaders=[{athleteId:"77",teamId:"83",teamLogo:"",value:"45"}];panel.rebuildCardStats();panel.savedFavorite={teamName:"Fixture club",teamId:"83",league:"eng.1",antiSpoiler:true,enableNotifications:false};
+    if(panel.statsSaves.length!==0 || panel.rawSavesLeaders.length!==0) {console.error("LEAGUE_CHANGE_SAVES_FAILURE");Qt.quit();return}
+    panel.savedFavorite={teamName:"Fixture club",teamId:"83",league:"esp.1",antiSpoiler:true,enableNotifications:false}
+    panel.selectedPlayerProfile=null
     panel.openPlayerSearchDetail({id:"123",displayName:"Initial player",subtitle:"",leagueSlug:"esp.1",image:"",webUrl:""})
     test.phase=1
    } else if (test.phase===1 && !panel.searchPlayerLoading && panel.selectedPlayerProfile && panel.selectedPlayerProfile.fullName === "Fixture player") {
@@ -80,6 +113,18 @@ ShellRoot {
     if(panel.showComparison || panel.comparisonProfiles.length!==2 || panel.comparisonProfiles[0].id!=="123") {console.error("UPDATE_PIN_FAILURE");Qt.quit();return}
     panel.removeComparison("player","123")
     if(panel.comparisonProfiles.length!==1 || panel.comparisonProfiles[0].id!=="456") {console.error("REMOVE_PIN_FAILURE");Qt.quit();return}
+    var cmpP1=panel.comparisonSnapshot({id:"1",fullName:"Player",seasonGoals:"2"},"player","2026 · esp.1")
+    var cmpP2=panel.comparisonSnapshot({id:"2",fullName:"Player 2"},"player","2026 · esp.1")
+    var cmpClub=panel.comparisonSnapshot({id:"83",displayName:"Club"},"club","2026 · esp.1")
+    if(!panel.comparisonSameContext([cmpP1,cmpP2,cmpP1,cmpP2]) || panel.comparisonSameContext([cmpP1,Object.assign({},cmpP1,{context:"2025"})])) {console.error("COMPARISON_CONTEXT_FAILURE");Qt.quit();return}
+    if(!panel.comparisonRows([cmpP1,cmpP2,cmpP1,cmpP2])[0] || panel.comparisonRows([cmpP1,cmpP2,cmpP1,cmpP2])[0].values.length!==4) {console.error("COMPARISON_ROWS_FAILURE");Qt.quit();return}
+    panel.comparisonProfiles=[cmpP1,cmpP2,panel.comparisonSnapshot({id:"789",fullName:"Third"},"player","2026 · esp.1"),panel.comparisonSnapshot({id:"999",fullName:"Fourth"},"player","2026 · esp.1")]
+    var capMsg=panel.pinComparison()
+    if(panel.comparisonProfiles.length!==4 || capMsg.indexOf("full")<0) {console.error("COMPARISON_CAPACITY_FAILURE",capMsg);Qt.quit();return}
+    panel.comparisonProfiles=[cmpClub]
+    var mixMsg=panel.pinComparison()
+    if(panel.comparisonProfiles.length!==1 || mixMsg.indexOf("players")<0) {console.error("COMPARISON_MIXED_FAILURE",mixMsg);Qt.quit();return}
+    panel.comparisonProfiles=[]
     panel.showComparison=false
     panel.openClubSearchDetail({id:"83",displayName:"Initial club",subtitle:"La Liga",leagueSlug:"esp.1",image:"",webUrl:""})
     test.phase=2
