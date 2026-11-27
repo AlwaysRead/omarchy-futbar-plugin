@@ -42,12 +42,13 @@ Item {
     var h = (comps[0] && comps[0].homeAway === "home") ? comps[0] : ((comps[1] && comps[1].homeAway === "home") ? comps[1] : (comps[0] || {}))
     var a = (comps[1] && comps[1].homeAway === "away") ? comps[1] : ((comps[0] && comps[0].homeAway === "away") ? comps[0] : (comps[1] || {}))
     var clean = (root && root.sanitizePlainText) ? root.sanitizePlainText : function(v) { return String(v || "") }
+    var cleanImg = (root && root.sanitizeImageUrl) ? root.sanitizeImageUrl : function(v) { return String(v || "") }
     var hTeam = h.team || {}
     var aTeam = a.team || {}
     var hName = clean(String(hTeam.displayName || hTeam.name || hTeam.shortDisplayName || "Home"))
     var aName = clean(String(aTeam.displayName || aTeam.name || aTeam.shortDisplayName || "Away"))
-    var hLogo = (hTeam.logos && hTeam.logos[0] && hTeam.logos[0].href) ? String(hTeam.logos[0].href) : (hTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + hTeam.id + ".png") : "")
-    var aLogo = (aTeam.logos && aTeam.logos[0] && aTeam.logos[0].href) ? String(aTeam.logos[0].href) : (aTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + aTeam.id + ".png") : "")
+    var hLogo = cleanImg((hTeam.logos && hTeam.logos[0] && hTeam.logos[0].href) ? String(hTeam.logos[0].href) : (hTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + hTeam.id + ".png") : ""))
+    var aLogo = cleanImg((aTeam.logos && aTeam.logos[0] && aTeam.logos[0].href) ? String(aTeam.logos[0].href) : (aTeam.id ? ("https://a.espncdn.com/i/teamlogos/soccer/500/" + aTeam.id + ".png") : ""))
     var compLabel = ""
     if (ev.league && (ev.league.name || ev.league.shortName || ev.league.abbreviation)) {
       compLabel = String(ev.league.name || ev.league.shortName || ev.league.abbreviation)
@@ -1578,12 +1579,13 @@ Item {
             var natCount = Object.keys(natSet).length
 
             var coaches = rData && Array.isArray(rData.coach) ? rData.coach : []
+            var cleanTxt = (root && root.sanitizePlainText) ? root.sanitizePlainText : function(v) { return String(v || "") }
             var mName = ""
             var staffList = []
             if (coaches.length > 0) {
-              mName = String((coaches[0].firstName ? coaches[0].firstName + " " : "") + (coaches[0].lastName || coaches[0].displayName || coaches[0].name || "")).trim()
+              mName = cleanTxt(String((coaches[0].firstName ? coaches[0].firstName + " " : "") + (coaches[0].lastName || coaches[0].displayName || coaches[0].name || "")).trim())
               for (var ci = 1; ci < coaches.length; ci++) {
-                var s = String((coaches[ci].firstName ? coaches[ci].firstName + " " : "") + (coaches[ci].lastName || coaches[ci].displayName || coaches[ci].name || "")).trim()
+                var s = cleanTxt(String((coaches[ci].firstName ? coaches[ci].firstName + " " : "") + (coaches[ci].lastName || coaches[ci].displayName || coaches[ci].name || "")).trim())
                 if (s !== "") staffList.push(s)
               }
             }
@@ -1595,15 +1597,15 @@ Item {
             prof.rosterForwards = fwds
             prof.rosterAll = allList
             if (topScorerStr !== "") {
-              prof.topScorer = topScorerStr
+              prof.topScorer = cleanTxt(topScorerStr)
               prof.topScorerId = topScorerId
             }
             if (topAssisterStr !== "") {
-              prof.topAssister = topAssisterStr
+              prof.topAssister = cleanTxt(topAssisterStr)
               prof.topAssisterId = topAssisterId
             }
             if (topCarderStr !== "") {
-              prof.topCarder = topCarderStr
+              prof.topCarder = cleanTxt(topCarderStr)
               prof.topCarderId = topCarderId
             }
             prof.squadSize = aths.length
