@@ -1365,6 +1365,44 @@ var leagues = [
     return ys;
   }
 
+  function pitchPlayerName(player) {
+    // ESPN short names keep compound surnames; remove the first-name initial.
+    var name = String(player.shortName || player.name || "").trim();
+    return name.replace(/^(?:[^\s.]+\.\s+)+/, "");
+  }
+
+  function pitchMinute(value) {
+    var minute = String(value || "").trim().replace(/[’′']/g, "");
+    return /^\d{1,3}(?:\+\d{1,2})?$/.test(minute) ? minute + "′" : "";
+  }
+
+  function pitchPlayerEvents(player) {
+    var plays = Array.isArray(player.pitchEvents) ? player.pitchEvents.slice(0, 64) : [];
+    var kinds = ["goal", "assist", "yellow", "red"];
+    var counts = [player.goals, player.assists, player.yellowCards, player.redCards];
+    var labels = ["Goal", "Assist", "Yellow card", "Red card"];
+    var events = [];
+    for (var k = 0; k < kinds.length; k++) {
+      var matching = plays.filter(function(event) { return event && event.kind === kinds[k]; });
+      var count = Math.max(Math.min(20, Number(counts[k]) || 0), matching.length);
+      if (!count) continue;
+      var details = matching.map(function(event) {
+        return labels[k] + (event.ownGoal ? " (own goal)" : (event.penalty ? " (penalty)" : ""))
+          + (pitchMinute(event.minute) ? " · " + pitchMinute(event.minute) : "");
+      });
+      var minute = matching.length === 1 ? pitchMinute(matching[0].minute) : "";
+      events.push({kind: kinds[k], label: count > 1 ? "×" + count : minute,
+                   description: details.length ? details.join("\n") : labels[k] + (count > 1 ? " ×" + count : "")});
+    }
+    if (player.subbedIn || player.subbedOut) {
+      var subLabel = player.subbedIn ? "Subbed on" : "Subbed off";
+      events.push({kind: player.subbedIn ? "subIn" : "subOut", label: pitchMinute(player.subMinute),
+                   description: subLabel + (pitchMinute(player.subMinute) ? " · " + pitchMinute(player.subMinute) : "")
+                     + (player.subPartner ? " · " + player.subPartner : "")});
+    }
+    return events;
+  }
+
   function buildPitchEntry(pObj, coords) {
     var sName = pObj.shortName || "";
     if (sName === "" && pObj.name) {
@@ -1375,6 +1413,8 @@ var leagues = [
       id: pObj.id || "",
       name: pObj.name || "",
       shortName: sName,
+      pitchName: pitchPlayerName(pObj),
+      pitchEvents: pitchPlayerEvents(pObj),
       jersey: pObj.jersey || "",
       position: pObj.position || "",
       positionAbbr: pObj.positionAbbr || "",
@@ -1392,10 +1432,32 @@ var leagues = [
       ratingEstimated: !!pObj.ratingEstimated,
       jerseyImage: pObj.jerseyImage || pObj.headshot || "",
       headshot: pObj.headshot || "",
+      rowSize: coords.rowSize || 4,
       x: coords.x,
       y: coords.y
     };
   }
+
+  // ESPN formationPlace uses Opta slots, whose roles depend on the formation.
+  // Rows are ordered from defence to attack, and from left to right on screen.
+  // Reference: https://github.com/andrewRowlinson/mplsoccer/blob/main/mplsoccer/soccer/formations.py
+  var formationSlots = {
+    "4-4-2": [[3, 6, 5, 2], [11, 8, 4, 7], [9, 10]],
+    "4-3-3": [[3, 6, 5, 2], [8, 4, 7], [11, 9, 10]],
+    "4-5-1": [[3, 6, 5, 2], [11, 8, 10, 4, 7], [9]],
+    "4-4-1-1": [[3, 6, 5, 2], [11, 8, 4, 7], [10], [9]],
+    "4-1-4-1": [[3, 6, 5, 2], [4], [11, 10, 8, 7], [9]],
+    "4-2-3-1": [[3, 6, 5, 2], [4, 8], [11, 10, 7], [9]],
+    "4-3-2-1": [[3, 6, 5, 2], [7, 4, 8], [11, 10], [9]],
+    "4-1-2-1-2": [[3, 6, 5, 2], [4], [11, 7], [8], [9, 10]],
+    "4-3-1-2": [[3, 6, 5, 2], [11, 4, 7], [8], [10, 9]],
+    "5-3-2": [[3, 4, 5, 6, 2], [11, 8, 7], [9, 10]],
+    "5-4-1": [[3, 4, 5, 6, 2], [11, 10, 8, 7], [9]],
+    "3-5-2": [[4, 5, 6], [3, 8, 11, 7, 2], [9, 10]],
+    "3-4-3": [[4, 5, 6], [3, 8, 7, 2], [11, 9, 10]],
+    "3-4-2-1": [[4, 5, 6], [3, 8, 7, 2], [11, 10], [9]],
+    "3-4-1-2": [[4, 5, 6], [3, 8, 7, 2], [9], [11, 10]]
+  };
 
   function layoutPitchPlayers(formationOrStarters, maybeStarters) {
     var formationStr = "";
@@ -1428,6 +1490,33 @@ var leagues = [
     var outfieldSum = 0;
     for (var li = 0; li < lines.length; li++) outfieldSum += lines[li];
 
+    // Use slot maps only for complete, unique starting slots. Incomplete/provider
+    // data without slots still uses the role-based layout below.
+    var slotRows = formationSlots[lines.join("-")];
+    if (slotRows && clean.length === 11) {
+      var bySlot = {};
+      var validSlots = true;
+      for (var si = 0; si < clean.length; si++) {
+        var slot = Number(clean[si].raw.formationPlace);
+        if (slot < 1 || slot > 11 || slot !== Math.floor(slot) || bySlot[slot]) {
+          validSlots = false;
+          break;
+        }
+        bySlot[slot] = clean[si].raw;
+      }
+      if (validSlots) {
+        var mapped = [buildPitchEntry(bySlot[1], { x: 0.50, y: 0.89 })];
+        var slotYs = lineYPositions(slotRows.length);
+        for (var sr = 0; sr < slotRows.length; sr++) {
+          var slotXs = rowXPositions(slotRows[sr].length, sr > 0 || slotRows[sr].length >= 4);
+          for (var sc = 0; sc < slotRows[sr].length; sc++) {
+            mapped.push(buildPitchEntry(bySlot[slotRows[sr][sc]], { x: slotXs[sc], y: slotYs[sr], rowSize: slotRows[sr].length }));
+          }
+        }
+        return mapped;
+      }
+    }
+
     // Formation-driven grid placement when formation lines match the outfield starters
     if (lines.length >= 2 && gkIdx !== -1 && (clean.length - 1) === outfieldSum) {
       var result = [];
@@ -1447,7 +1536,7 @@ var leagues = [
         });
       }
 
-      // Order depth-first: explicit tactical tier when available, then ESPN formationPlace
+      // Without a supported slot map, use explicit tactical roles first.
       outfield.sort(function(a, b) {
         if (a.tier > 0 && b.tier > 0 && a.tier !== b.tier) return a.tier - b.tier;
         if (a.fp !== b.fp) return a.fp - b.fp;
@@ -1476,7 +1565,7 @@ var leagues = [
           if (rowIdx === 0 && (abbr === "LWB" || abbr === "RWB")) {
             adjY = Math.max(0.56, baseY - 0.05);
           }
-          result.push(buildPitchEntry(rp.raw, { x: xs[colIdx], y: adjY }));
+          result.push(buildPitchEntry(rp.raw, { x: xs[colIdx], y: adjY, rowSize: rowPlayers.length }));
         }
       }
       return result;

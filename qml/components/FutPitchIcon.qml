@@ -1,6 +1,6 @@
 import QtQuick
 
-// Crisp font-independent Canvas icon for tactical pitch badges ("goal" or "assist").
+// Font-independent match event icons.
 Canvas {
   id: pitchIcon
   property string kind: "goal"
@@ -24,6 +24,27 @@ Canvas {
     ctx.fillStyle = iconColor.toString()
     ctx.lineCap = "round"
     ctx.lineJoin = "round"
+
+    if (kind === "yellow" || kind === "red") {
+      ctx.fillStyle = kind === "red" ? "#fb7185" : "#facc15"
+      ctx.fillRect(w * 0.24, h * 0.12, w * 0.52, h * 0.76)
+      return
+    }
+    if (kind === "subIn" || kind === "subOut") {
+      ctx.lineWidth = Math.max(1.5, w * 0.13)
+      var up = kind === "subIn"
+      var tip = up ? h * 0.18 : h * 0.82
+      var tail = up ? h * 0.82 : h * 0.18
+      var shoulder = up ? h * 0.43 : h * 0.57
+      ctx.beginPath()
+      ctx.moveTo(w * 0.5, tail)
+      ctx.lineTo(w * 0.5, tip)
+      ctx.moveTo(w * 0.22, shoulder)
+      ctx.lineTo(w * 0.5, tip)
+      ctx.lineTo(w * 0.78, shoulder)
+      ctx.stroke()
+      return
+    }
 
     if (kind === "assist") {
       // Side-profile football boot silhouette

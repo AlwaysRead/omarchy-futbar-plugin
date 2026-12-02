@@ -5428,11 +5428,16 @@ Panel {
 
                 var subMinStr = ""
                 var eventDetails = []
+                var pitchEvents = []
                 if (Array.isArray(pObj.plays)) {
                   for (var pli = 0; pli < pObj.plays.length; pli++) {
                     var pl = pObj.plays[pli]
                     if (!pl) continue
                     var clk = pl.clock && pl.clock.displayValue ? String(pl.clock.displayValue).trim() : ""
+                    if (pl.didScore) pitchEvents.push({kind: "goal", minute: clk, ownGoal: !!pl.ownGoal, penalty: !!pl.penaltyKick})
+                    if (pl.didAssist) pitchEvents.push({kind: "assist", minute: clk})
+                    if (pl.yellowCard) pitchEvents.push({kind: "yellow", minute: clk})
+                    if (pl.redCard) pitchEvents.push({kind: "red", minute: clk})
                     if (pl.didScore) {
                       var tag = pl.penaltyKick ? " (P)" : (pl.ownGoal ? " (OG)" : "")
                       eventDetails.push("" + (clk !== "" ? (" " + clk) : "") + tag)
@@ -5492,9 +5497,10 @@ Panel {
                   subDesc: root.sanitizePlainText(subDesc),
                   rating: playerRating,
                   ratingEstimated: ratingEstimated,
+                  pitchEvents: pitchEvents,
                   eventsText: root.sanitizePlainText(eventDetails.join(" · ")),
                   jerseyImage: root.sanitizeImageUrl(jerseyImgUrl),
-                  headshot: root.sanitizeImageUrl(jerseyImgUrl)
+                  headshot: root.sanitizeImageUrl(ath.headshot && ath.headshot.href ? String(ath.headshot.href) : "")
                 }
                 if (pObj.starter === true) {
                   rStarters.push(pItem)

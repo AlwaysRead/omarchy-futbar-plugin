@@ -1,0 +1,127 @@
+{
+  "eventId": "401882700",
+  "teams": [
+    {
+      "name": "Barcelona",
+      "formation": "4-2-3-1",
+      "starters": [
+        {
+          "name": "Joan García",
+          "formationPlace": "1",
+          "positionAbbr": "G"
+        },
+        {
+          "name": "Pau Cubarsí",
+          "formationPlace": "5",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Jules Koundé",
+          "formationPlace": "2",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Eric García",
+          "formationPlace": "6",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Gerard Martín",
+          "formationPlace": "3",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Lamine Yamal",
+          "formationPlace": "7",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Rodri",
+          "formationPlace": "8",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Anthony Gordon",
+          "formationPlace": "11",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Dani Olmo",
+          "formationPlace": "10",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Pedri",
+          "formationPlace": "4",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Raphinha",
+          "formationPlace": "9",
+          "positionAbbr": "F"
+        }
+      ]
+    },
+    {
+      "name": "Atlético Madrid",
+      "formation": "4-4-2",
+      "starters": [
+        {
+          "name": "Jan Oblak",
+          "formationPlace": "1",
+          "positionAbbr": "G"
+        },
+        {
+          "name": "Marcos Llorente",
+          "formationPlace": "2",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Dávid Hancko",
+          "formationPlace": "6",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Alejandro Grimaldo",
+          "formationPlace": "3",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Robin Le Normand",
+          "formationPlace": "5",
+          "positionAbbr": "D"
+        },
+        {
+          "name": "Pablo Barrios",
+          "formationPlace": "4",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Giuliano Simeone",
+          "formationPlace": "7",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Koke",
+          "formationPlace": "8",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Álex Baena",
+          "formationPlace": "11",
+          "positionAbbr": "M"
+        },
+        {
+          "name": "Julián Álvarez",
+          "formationPlace": "9",
+          "positionAbbr": "F"
+        },
+        {
+          "name": "Lee Kang-In",
+          "formationPlace": "10",
+          "positionAbbr": "F"
+        }
+      ]
+    }
+  ]
+}
