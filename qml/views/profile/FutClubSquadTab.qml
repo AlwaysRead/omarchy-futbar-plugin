@@ -123,7 +123,7 @@ Column {
 
     Repeater {
       objectName: "squadRosterRows"
-      model: squadTab.displayedSquadList
+      model: squadTab.visible ? squadTab.displayedSquadList : []
       delegate: Rectangle {
         required property var modelData
         required property int index

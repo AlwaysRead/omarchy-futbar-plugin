@@ -10,6 +10,9 @@ import "profile" as ProfileViews
 Column {
   id: profileDedicatedView
   property var root: null
+  readonly property int historyPageSize: 20
+  property int visibleHistoryCount: historyPageSize
+  readonly property var displayedHistoryMatches: playerHistory.matches ? playerHistory.matches.slice(0, visibleHistoryCount) : []
   readonly property var feedbackRequests: !root ? [] : root.selectedPlayerProfile && root.searchPlayerCardTab === "matches" ? [playerHistory] : root.profileNetworkRequests
   width: parent ? parent.width : 0
   spacing: Style.space(12)
@@ -186,6 +189,7 @@ Column {
       width: parent.width
       spacing: Style.space(10)
       visible: !!(root && root.searchPlayerCardTab === "matches")
+      onVisibleChanged: if (visible) profileDedicatedView.visibleHistoryCount = profileDedicatedView.historyPageSize
 
       Item {
         width: parent.width
@@ -282,7 +286,8 @@ Column {
         spacing: Style.space(2)
 
         Repeater {
-          model: playerHistory.matches
+          objectName: "playerHistoryRows"
+          model: playerMatchesCol.visible ? profileDedicatedView.displayedHistoryMatches : []
           delegate: Rectangle {
             required property var modelData
             required property int index
@@ -414,6 +419,14 @@ Column {
               }
             }
           }
+        }
+
+        Button {
+          objectName: "showMoreHistoryMatches"
+          visible: playerMatchesCol.visible && profileDedicatedView.displayedHistoryMatches.length < playerHistory.matches.length
+          text: "Show " + Math.min(profileDedicatedView.historyPageSize, playerHistory.matches.length - profileDedicatedView.displayedHistoryMatches.length) + " more matches"
+          Accessible.name: text
+          onClicked: profileDedicatedView.visibleHistoryCount = Math.min(playerHistory.matches.length, profileDedicatedView.visibleHistoryCount + profileDedicatedView.historyPageSize)
         }
       }
     }

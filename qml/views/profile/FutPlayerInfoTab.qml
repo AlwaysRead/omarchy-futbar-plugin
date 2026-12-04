@@ -14,6 +14,13 @@ Column {
   readonly property color fg: root ? root.contentForeground : Commons.Color.foreground
   readonly property color accentColor: root ? root.favoriteTeamAccent : Commons.Color.accent
   readonly property string fontFam: root ? root.contentFontFamily : Style.font.family
+  readonly property int maxVisibleTransfers: 20
+  readonly property int maxTransferRows: 40
+  property int visibleTransferCount: maxVisibleTransfers
+  readonly property var displayedTransferHistory: profile && Array.isArray(profile.transferHistory)
+    ? profile.transferHistory.slice(0, Math.min(visibleTransferCount, maxTransferRows)) : []
+
+  onProfileChanged: visibleTransferCount = maxVisibleTransfers
 
   width: parent ? parent.width : 0
   spacing: Style.space(12)
@@ -79,8 +86,9 @@ Column {
     FutSectionHeader { title: "NATIONAL TEAM"; foreground: infoTab.fg; fontFamily: infoTab.fontFam }
 
     Repeater {
-      model: (infoTab.profile && infoTab.profile.nationalTeams && infoTab.profile.nationalTeams.length > 0)
-        ? infoTab.profile.nationalTeams
+      objectName: "playerNationalTeamsRows"
+      model: !infoTab.visible ? [] : (infoTab.profile && infoTab.profile.nationalTeams && infoTab.profile.nationalTeams.length > 0)
+        ? infoTab.profile.nationalTeams.slice(0, 12)
         : (infoTab.profile && infoTab.profile.citizenship !== "" ? [{
             name: infoTab.profile.citizenship,
             type: "Senior National Team",
@@ -169,7 +177,8 @@ Column {
     }
 
     Repeater {
-      model: infoTab.profile ? infoTab.profile.careerHistory : []
+      objectName: "playerCareerRows"
+      model: infoTab.visible && infoTab.profile && Array.isArray(infoTab.profile.careerHistory) ? infoTab.profile.careerHistory.slice(0, 10) : []
       delegate: Item {
         required property var modelData
         width: parent.width
@@ -265,13 +274,19 @@ Column {
     Rectangle { width: parent.width; height: 1; color: Util.alpha(infoTab.fg, 0.08) }
     FutSectionHeader {
       title: "TRANSFERS"
-      trailing: infoTab.profile && infoTab.profile.transferHistory ? String(infoTab.profile.transferHistory.length) : ""
+      trailing: {
+        var total = infoTab.profile ? Number(infoTab.profile.transferHistoryTotal) || (infoTab.profile.transferHistory ? infoTab.profile.transferHistory.length : 0) : 0
+        return total > infoTab.displayedTransferHistory.length
+          ? infoTab.displayedTransferHistory.length + " of " + total
+          : String(total || "")
+      }
       foreground: infoTab.fg
       fontFamily: infoTab.fontFam
     }
 
     Repeater {
-      model: infoTab.profile ? infoTab.profile.transferHistory : []
+      objectName: "playerTransferRows"
+      model: infoTab.visible ? infoTab.displayedTransferHistory : []
       delegate: Item {
         required property var modelData
         width: parent.width
@@ -321,6 +336,7 @@ Column {
           }
 
           FutRemoteImage {
+            objectName: "playerTransferFromLogo"
             anchors.verticalCenter: parent.verticalCenter
             width: (source && String(source) !== "") ? Style.space(14) : 0
             height: width
@@ -356,6 +372,7 @@ Column {
           }
 
           FutRemoteImage {
+            objectName: "playerTransferToLogo"
             anchors.verticalCenter: parent.verticalCenter
             width: (source && String(source) !== "") ? Style.space(14) : 0
             height: width
@@ -395,6 +412,14 @@ Column {
           font.family: infoTab.fontFam
         }
       }
+    }
+
+    Button {
+      objectName: "showMoreTransfers"
+      visible: infoTab.visible && infoTab.displayedTransferHistory.length < Math.min(infoTab.maxTransferRows, infoTab.profile && infoTab.profile.transferHistory ? infoTab.profile.transferHistory.length : 0)
+      text: "Show more transfers"
+      Accessible.name: text
+      onClicked: infoTab.visibleTransferCount = Math.min(infoTab.maxTransferRows, infoTab.visibleTransferCount + infoTab.maxVisibleTransfers)
     }
   }
 

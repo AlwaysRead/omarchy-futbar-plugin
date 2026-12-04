@@ -170,7 +170,7 @@ Column {
       }
 
       Repeater {
-        model: (root && root.clubStandingsExpanded) ? overviewTab.clubStandingsSlice : []
+        model: (overviewTab.visible && root && root.clubStandingsExpanded) ? overviewTab.clubStandingsSlice : []
         delegate: Rectangle {
           id: miniTableRowRect
           required property var modelData
@@ -267,7 +267,7 @@ Column {
             spacing: Style.space(3)
 
             Repeater {
-              model: overviewTab.recentFormResults
+              model: overviewTab.visible ? overviewTab.recentFormResults : []
               delegate: Rectangle {
                 required property var modelData
                 readonly property string code: String(modelData).toUpperCase()
@@ -351,7 +351,7 @@ Column {
       Repeater {
         model: {
           var p = overviewTab.profile
-          if (!p) return []
+          if (!overviewTab.visible || !p) return []
           return [
             { title: "SCORER", value: p.topScorer || "", id: p.topScorerId || "", clr: overviewTab.accentColor },
             { title: "ASSISTER", value: p.topAssister || "", id: p.topAssisterId || "", clr: overviewTab.fg },

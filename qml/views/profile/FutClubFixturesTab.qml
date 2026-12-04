@@ -160,7 +160,7 @@ Column {
           Row {
             anchors.fill: parent
             spacing: Style.space(6)
-            FutRemoteImage { anchors.verticalCenter: parent.verticalCenter; width: Style.space(26); height: width; remoteSource: fixturesTab.currentClubFixture ? (fixturesTab.currentClubFixture.homeLogo || "") : ""; fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true }
+            FutRemoteImage { anchors.verticalCenter: parent.verticalCenter; width: Style.space(26); height: width; remoteSource: fixturesTab.visible && fixturesTab.currentClubFixture ? (fixturesTab.currentClubFixture.homeLogo || "") : ""; fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true }
             Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; width: parent.width - Style.space(32); text: fixturesTab.currentClubFixture ? String(fixturesTab.currentClubFixture.homeTeam || "") : ""; color: (homeTeamBox.isOpponent && homeTeamMouse.containsMouse) ? fixturesTab.accentColor : fixturesTab.fg; font.family: fixturesTab.fontFam; font.pixelSize: Style.font.caption; font.bold: true; elide: Text.ElideRight }
           }
 
@@ -207,7 +207,7 @@ Column {
             anchors.fill: parent
             spacing: Style.space(6)
             Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; width: parent.width - Style.space(32); horizontalAlignment: Text.AlignRight; text: fixturesTab.currentClubFixture ? String(fixturesTab.currentClubFixture.awayTeam || "") : ""; color: (awayTeamBox.isOpponent && awayTeamMouse.containsMouse) ? fixturesTab.accentColor : fixturesTab.fg; font.family: fixturesTab.fontFam; font.pixelSize: Style.font.caption; font.bold: true; elide: Text.ElideRight }
-            FutRemoteImage { anchors.verticalCenter: parent.verticalCenter; width: Style.space(26); height: width; remoteSource: fixturesTab.currentClubFixture ? (fixturesTab.currentClubFixture.awayLogo || "") : ""; fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true }
+            FutRemoteImage { anchors.verticalCenter: parent.verticalCenter; width: Style.space(26); height: width; remoteSource: fixturesTab.visible && fixturesTab.currentClubFixture ? (fixturesTab.currentClubFixture.awayLogo || "") : ""; fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true }
           }
 
           FutActionArea {
@@ -299,7 +299,7 @@ Column {
     visible: fixturesTab.currentClubFixtures.length > 1
 
     Repeater {
-      model: fixturesTab.showAllFixtures ? fixturesTab.currentClubFixtures : fixturesTab.currentClubFixtures.slice(0, 6)
+      model: fixturesTab.visible ? (fixturesTab.showAllFixtures ? fixturesTab.currentClubFixtures : fixturesTab.currentClubFixtures.slice(0, 6)) : []
       delegate: Rectangle {
         required property var modelData
         required property int index

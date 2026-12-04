@@ -35,6 +35,30 @@ Item {
   readonly property var searchClubStandingsRequest: internalSearchClubStandingsRequest
   readonly property var searchClubRosterRequest: internalSearchClubRosterRequest
   readonly property int maxClubRosterEntries: 40
+  readonly property int maxPlayerTransfers: 40
+  readonly property int maxPlayerNationalTeams: 12
+
+  function newestTransferItems(items, limit) {
+    var newest = []
+    var cap = Math.max(0, Number(limit) || 0)
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i]
+      if (!item || cap === 0) continue
+      var timestamp = item.date ? new Date(item.date).getTime() : 0
+      if (!isFinite(timestamp)) timestamp = 0
+      var at = newest.length
+      for (var j = 0; j < newest.length; j++) {
+        if (timestamp > newest[j].timestamp) { at = j; break }
+      }
+      if (at < cap) {
+        newest.splice(at, 0, { item: item, timestamp: timestamp })
+        if (newest.length > cap) newest.pop()
+      }
+    }
+    var result = []
+    for (var k = 0; k < newest.length; k++) result.push(newest[k].item)
+    return result
+  }
 
   function parseClubScheduleEvent(ev, clubProfile, isCompleted) {
     var comp = ev && ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
@@ -513,10 +537,11 @@ Item {
         try {
           var data = JSON.parse(text)
           var th = data && Array.isArray(data.teamHistory) ? data.teamHistory : []
+          var teamHistoryEntries = th.slice(0, 100)
           if (!root.teamNameCache) root.teamNameCache = ({})
           var natList = []
-          for (var i = 0; i < th.length; i++) {
-            var t = th[i]
+          for (var i = 0; i < teamHistoryEntries.length && natList.length < profileRequests.maxPlayerNationalTeams; i++) {
+            var t = teamHistoryEntries[i]
             if (t && t.id) {
               var tId = String(t.id)
               var tName = String(t.displayName || t.name || "")
@@ -657,9 +682,10 @@ Item {
         try {
           var data = JSON.parse(text)
           var items = data && Array.isArray(data.items) ? data.items : []
+          var itemsToParse = profileRequests.newestTransferItems(items, profileRequests.maxPlayerTransfers)
           var txList = []
-          for (var ti = 0; ti < items.length; ti++) {
-            var item = items[ti]
+          for (var ti = 0; ti < itemsToParse.length; ti++) {
+            var item = itemsToParse[ti]
             if (!item) continue
             var fromRef = item.from && item.from["$ref"] ? String(item.from["$ref"]) : ""
             var toRef = item.to && item.to["$ref"] ? String(item.to["$ref"]) : ""
@@ -739,6 +765,8 @@ Item {
           if (prof) {
             prof.transferFetched = true
             prof.transferHistory = txList
+            prof.transferHistoryTotal = items.length
+            prof.transferHistoryTruncated = items.length > txList.length
             if (info !== "") prof.transferInfo = info
             root.selectedPlayerProfile = Object.assign({}, prof)
           }
