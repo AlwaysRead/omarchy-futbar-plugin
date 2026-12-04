@@ -34,7 +34,7 @@ Column {
     property real transitionOpacity: 1.0
     Timer { id: quickTimer; interval: 180; onTriggered: animState.transitionOpacity = 1.0 }
     SequentialAnimation on pulseOpacity {
-      running: !!(root && root.playerStatsLoading && !root.reducedMotion)
+      running: !!(statsTab.visible && root && root.playerStatsLoading && !root.reducedMotion)
       loops: Animation.Infinite
       NumberAnimation { from: 1.0; to: 0.45; duration: 480 }
       NumberAnimation { from: 0.45; to: 1.0; duration: 480 }
@@ -225,7 +225,7 @@ Column {
       }
 
       Repeater {
-        model: root ? root.playerClubOptions() : []
+        model: statsTab.visible && root && root.searchPlayerStatsTab === "club" ? root.playerClubOptions().slice(0, 40) : []
         delegate: Button {
           required property var modelData
           focusable: true
@@ -262,7 +262,8 @@ Column {
       spacing: Style.space(4)
 
       Repeater {
-        model: statsTab.seasonComps
+        objectName: "playerCompetitionButtons"
+        model: statsTab.visible && root && root.searchPlayerStatsTab === "tournament" ? statsTab.seasonComps.slice(0, 16) : []
         delegate: Button {
           required property var modelData
           required property int index

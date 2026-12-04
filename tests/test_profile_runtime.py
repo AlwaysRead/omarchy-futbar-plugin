@@ -38,6 +38,10 @@ if '/athletes/456' in url:
 if '/transactions' in url:
  base=datetime.date(2020,1,1)
  data={'items':[{'date':(base+datetime.timedelta(days=i)).isoformat(),'amount':str(i+1)} for i in range(200)]}
+if '/statisticslog' in url:
+ def entry(i,league,team):
+  return {'season':{'$ref':'https://sports.core.api.espn.com/v2/seasons/2026'},'statistics':[{'type':'total','league':{'$ref':'https://sports.core.api.espn.com/v2/leagues/'+league},'team':{'$ref':'https://sports.core.api.espn.com/v2/teams/'+str(team)},'statistics':{'$ref':'https://sports.core.api.espn.com/v2/sports/soccer/statistics/'+str(i)}}]}
+ data={'entries':[entry(i,'fixture.'+str(i),83) for i in range(200)]+[entry(201,'esp.1',83),entry(202,'esp.1',84)]}
 if '/teams/83' in url:
  data.update({'team':{'id':'83','displayName':'Fixture club','record':{'items':[]}}})
 if '/roster' in url:
@@ -69,6 +73,7 @@ ShellRoot {
  }
  Window {visible:true;width:360;height:800
   ProfileViews.FutPlayerInfoTab {id:playerInfo;root:panel;width:336;visible:!!panel.selectedPlayerProfile && panel.searchPlayerCardTab==="info"}
+  ProfileViews.FutPlayerStatsTab {id:playerStats;root:panel;width:336;visible:!!panel.selectedPlayerProfile && panel.searchPlayerCardTab==="stats"}
   ProfileViews.FutClubOverviewTab {id:overview;root:panel;width:336;visible:panel.searchClubCardTab==="overview"}
   ProfileViews.FutClubSquadTab {id:squad;root:panel;width:336;visible:!!panel.selectedClubProfile && panel.searchClubCardTab==="squad"}
  }
@@ -114,8 +119,18 @@ ShellRoot {
     panel.selectedPlayerProfile=null
     panel.openPlayerSearchDetail({id:"123",displayName:"Initial player",subtitle:"",leagueSlug:"esp.1",image:"",webUrl:""})
     test.phase=1
-   } else if (test.phase===1 && !panel.searchPlayerLoading && !panel.searchPlayerTransactionsRequest.running && panel.selectedPlayerProfile && panel.selectedPlayerProfile.fullName === "Fixture player") {
+   } else if (test.phase===1 && !panel.searchPlayerLoading && !panel.searchPlayerTransactionsRequest.running && !panel.searchPlayerLogRequest.running && panel.selectedPlayerProfile && panel.selectedPlayerProfile.fullName === "Fixture player") {
     var first=Object.assign({},panel.selectedPlayerProfile)
+    var comps=panel.currentSeasonComps()
+    if(comps.length!==16 || comps[0].league!=="esp.1" || comps[1].league!=="esp.1" || comps[0].teamId!=="83" || comps[1].teamId!=="84") {console.error("SEASON_COMP_LIMIT_FAILURE",JSON.stringify(comps));Qt.quit();return}
+    var competitionButtons=find(playerStats,"playerCompetitionButtons")
+    panel.searchPlayerStatsTab="tournament"
+    if(!competitionButtons || competitionButtons.count!==0) {console.error("HIDDEN_STATS_COMPETITIONS_FAILURE");Qt.quit();return}
+    panel.searchPlayerCardTab="stats"
+    if(competitionButtons.count!==16) {console.error("VISIBLE_STATS_COMPETITIONS_FAILURE",competitionButtons.count);Qt.quit();return}
+    panel.searchPlayerStatsTab="all"
+    if(competitionButtons.count!==0) {console.error("HIDDEN_SELECTOR_COMPETITIONS_FAILURE",competitionButtons.count);Qt.quit();return}
+    panel.searchPlayerCardTab="info"
     if(first.transferHistory.length!==40 || first.transferHistoryTotal!==200 || first.transferHistory[0].rawAmount!==200) {console.error("TRANSFER_PARSE_LIMIT_FAILURE",first.transferHistory.length,first.transferHistoryTotal,first.transferHistory[0] && first.transferHistory[0].rawAmount);Qt.quit();return}
     var nations=[], career=[], transfers=[]
     for(var ri=0;ri<100;ri++) {

@@ -37,6 +37,8 @@ Item {
   readonly property int maxClubRosterEntries: 40
   readonly property int maxPlayerTransfers: 40
   readonly property int maxPlayerNationalTeams: 12
+  readonly property int maxPlayerLogEntries: 1000
+  readonly property int maxSeasonCompetitions: 16
 
   function newestTransferItems(items, limit) {
     var newest = []
@@ -804,15 +806,16 @@ Item {
         if (typeof text !== "string" || text.length === 0 || text.length > 2097152 || !root.selectedPlayerProfile) return
         try {
           var logData = JSON.parse(text)
-          var entries = logData && Array.isArray(logData.entries) ? logData.entries : []
-          var teamMap = {}
+          var entries = logData && Array.isArray(logData.entries) ? logData.entries.slice(0, profileRequests.maxPlayerLogEntries) : []
+          var teamMap = Object.create(null)
           var isIntlLeague = function(lg) {
             return root.isIntlLeague(lg)
           }
           for (var ei = 0; ei < entries.length; ei++) {
             var entry = entries[ei]
+            if (!entry || typeof entry !== "object") continue
             var sRef = entry.season && entry.season["$ref"] ? String(entry.season["$ref"]) : ""
-            var statSets = entry.statistics && Array.isArray(entry.statistics) ? entry.statistics : []
+            var statSets = entry.statistics && Array.isArray(entry.statistics) ? entry.statistics.slice(0, 32) : []
             var totalSet = null
             for (var sj = 0; sj < statSets.length; sj++) {
               if (statSets[sj] && statSets[sj].type === "total") { totalSet = statSets[sj]; break }
@@ -874,11 +877,12 @@ Item {
             prof2.clubFilterId = "all"
             prof2.clubFilterLoading = false
             // Group entries by season year to discover all competitions for each season
-            var seasonCompsByYear = {}
+            var seasonCompsByYear = Object.create(null)
             for (var ei = 0; ei < entries.length; ei++) {
               var ent = entries[ei]
+              if (!ent || typeof ent !== "object") continue
               var sRef = ent.season && ent.season["$ref"] ? String(ent.season["$ref"]) : ""
-              var statSets = ent.statistics && Array.isArray(ent.statistics) ? ent.statistics : []
+              var statSets = ent.statistics && Array.isArray(ent.statistics) ? ent.statistics.slice(0, 32) : []
               var tSet = null
               for (var sj = 0; sj < statSets.length; sj++) {
                 if (statSets[sj] && statSets[sj].type === "total") { tSet = statSets[sj]; break }
@@ -886,11 +890,14 @@ Item {
               if (!tSet && statSets.length > 0) tSet = statSets[0]
               var lRef = tSet && tSet.league && tSet.league["$ref"] ? String(tSet.league["$ref"]) : ""
               var stUrl = tSet && tSet.statistics && tSet.statistics["$ref"] ? String(tSet.statistics["$ref"]) : ""
+              var compTeamRef = tSet && tSet.team && tSet.team["$ref"] ? String(tSet.team["$ref"]) : ""
+              var compTeamMatch = compTeamRef.match(/\/teams\/(\d+)/)
+              var compTeamId = compTeamMatch ? compTeamMatch[1] : ""
               var sMatch = sRef.match(/\/seasons\/(\d+)/)
               var lMatch = lRef.match(/\/leagues\/([a-zA-Z0-9_.-]+)/)
               var yr = sMatch ? parseInt(sMatch[1]) : 0
               var lg = lMatch ? lMatch[1].toLowerCase() : ""
-              if (stUrl !== "" && yr > 0) {
+              if (stUrl !== "" && yr >= 1980 && yr <= new Date().getFullYear() + 1) {
                 if (root.isPreseasonLeague(lg)) continue
                 var isCountryComp = root.isIntlLeague(lg)
                 var score = 0
@@ -916,31 +923,34 @@ Item {
                 if (!root.isValidEspnApiUrl(cleanUrl)) continue
                 var existing = false
                 for (var ci2 = 0; ci2 < seasonCompsByYear[yr].length; ci2++) {
-                  if (seasonCompsByYear[yr][ci2].url === cleanUrl || (seasonCompsByYear[yr][ci2].league === lg && String(seasonCompsByYear[yr][ci2].teamId) === String(teamId))) {
+                  if (seasonCompsByYear[yr][ci2].url === cleanUrl || (seasonCompsByYear[yr][ci2].league === lg && String(seasonCompsByYear[yr][ci2].teamId) === compTeamId)) {
                     existing = true
                     break
                   }
                 }
                 if (!existing) {
-                  seasonCompsByYear[yr].push({
+                  var insertAt = 0
+                  while (insertAt < seasonCompsByYear[yr].length && seasonCompsByYear[yr][insertAt].score >= score) insertAt++
+                  seasonCompsByYear[yr].splice(insertAt, 0, {
                     league: lg,
                     leagueName: cInfo.full,
                     shortName: cInfo.short,
                     url: cleanUrl,
                     isCountry: isCountryComp,
-                    teamId: teamId,
+                    teamId: compTeamId,
                     score: score
                   })
+                  // Keep the preferred competitions without building a provider-sized list.
+                  if (seasonCompsByYear[yr].length > profileRequests.maxSeasonCompetitions) seasonCompsByYear[yr].pop()
                 }
               }
             }
 
             var availSeasons = []
-            var availYears = Object.keys(seasonCompsByYear).map(Number).sort(function(a, b) { return b - a })
+            var availYears = Object.keys(seasonCompsByYear).map(Number).sort(function(a, b) { return b - a }).slice(0, 40)
             for (var yi = 0; yi < availYears.length; yi++) {
               var yNum = availYears[yi]
               var compsForYr = seasonCompsByYear[yNum] || []
-              compsForYr.sort(function(a, b) { return b.score - a.score })
               var yrLabel = yNum >= 2000 ? (yNum + "–" + String(yNum + 1).slice(-2)) : String(yNum)
               availSeasons.push({
                 year: yNum,
