@@ -416,6 +416,7 @@ Column {
 
     Button {
       objectName: "showMoreTransfers"
+      focusable: true
       visible: infoTab.visible && infoTab.displayedTransferHistory.length < Math.min(infoTab.maxTransferRows, infoTab.profile && infoTab.profile.transferHistory ? infoTab.profile.transferHistory.length : 0)
       text: "Show more transfers"
       Accessible.name: text

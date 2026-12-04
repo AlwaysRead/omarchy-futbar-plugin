@@ -1250,7 +1250,7 @@ KeyboardPanel {
           }
 
           Repeater {
-            model: root.searchResults
+            model: parent.visible ? (root.searchResults).slice(0, 100) : []
             delegate: Rectangle {
               id: searchResultRow
               width: parent.width
@@ -1752,7 +1752,7 @@ KeyboardPanel {
           visible: root.teamFixtureRows.length > 0
 
           Repeater {
-            model: root.pagedClubRows
+            model: parent.visible ? (root.pagedClubRows).slice(0, 5) : []
             delegate: matchRowDelegate
           }
         }
@@ -2156,7 +2156,7 @@ KeyboardPanel {
           visible: ((root.leagueMode && (root.leagueBrowseAll || root.matchesSeasonOffset > 0)) || (!root.leagueMode && root.showMatches)) && root.matchWeekRows.length > 0
 
           Repeater {
-            model: root.matchWeekRows
+            model: parent.visible ? (root.matchWeekRows).slice(0, 64) : []
             delegate: matchRowDelegate
           }
         }
@@ -2188,7 +2188,7 @@ KeyboardPanel {
             }
 
             Repeater {
-              model: modelData.rows
+              model: parent.visible ? (modelData.rows).slice(0, 64) : []
               delegate: matchRowDelegate
             }
           }

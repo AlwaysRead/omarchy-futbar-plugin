@@ -400,7 +400,7 @@ Column {
             }
 
             Repeater {
-              model: (root.matchDetail && root.matchDetail.homeScorers) ? root.matchDetail.homeScorers : []
+              model: parent.visible ? (((root.matchDetail && root.matchDetail.homeScorers) ? root.matchDetail.homeScorers : []) || []).slice(0, 20) : []
               Item {
                 id: homeScorerItem
                 width: parent.width
@@ -485,7 +485,7 @@ Column {
             }
 
             Repeater {
-              model: (root.matchDetail && root.matchDetail.awayScorers) ? root.matchDetail.awayScorers : []
+              model: parent.visible ? (((root.matchDetail && root.matchDetail.awayScorers) ? root.matchDetail.awayScorers : []) || []).slice(0, 20) : []
               Item {
                 id: awayScorerItem
                 width: parent.width
@@ -813,7 +813,7 @@ Column {
           }
 
           Repeater {
-            model: matchDetailView.visibleStats
+            model: parent.visible ? ((matchDetailView.visibleStats) || []).slice(0, 64) : []
 
             delegate: Column {
               id: statRowItem
@@ -995,7 +995,7 @@ Column {
                   }
 
                   Repeater {
-                    model: (root.matchDetail && root.matchDetail.leaders && root.matchDetail.leaders[0]) ? root.matchDetail.leaders[0].categories : []
+                    model: parent.visible ? (((root.matchDetail && root.matchDetail.leaders && root.matchDetail.leaders[0]) ? root.matchDetail.leaders[0].categories : []) || []).slice(0, 16) : []
                     delegate: Column {
                       id: hLeadRow
                       required property var modelData
@@ -1059,7 +1059,7 @@ Column {
                   }
 
                   Repeater {
-                    model: (root.matchDetail && root.matchDetail.leaders && root.matchDetail.leaders[1]) ? root.matchDetail.leaders[1].categories : []
+                    model: parent.visible ? (((root.matchDetail && root.matchDetail.leaders && root.matchDetail.leaders[1]) ? root.matchDetail.leaders[1].categories : []) || []).slice(0, 16) : []
                     delegate: Column {
                       id: aLeadRow
                       required property var modelData
@@ -1228,7 +1228,7 @@ Column {
                   spacing: 1
 
                   Repeater {
-                    model: (root.matchDetail && root.matchDetail.momentum) ? root.matchDetail.momentum : []
+                    model: parent.visible ? (((root.matchDetail && root.matchDetail.momentum) ? root.matchDetail.momentum : []) || []).slice(0, 150) : []
                     delegate: Item {
                       id: barItem
                       required property var modelData
@@ -1306,7 +1306,7 @@ Column {
               spacing: Style.space(4)
 
               Repeater {
-                model: root.matchDetail ? (root.matchDetail.events || []) : []
+                model: parent.visible ? ((root.matchDetail ? (root.matchDetail.events || []) : []) || []).slice(0, 200) : []
 
                 delegate: Item {
                   id: eventRow
@@ -1449,7 +1449,7 @@ Column {
                 spacing: Style.space(4)
 
                 Repeater {
-                  model: root.matchDetail ? root.matchDetail.shootoutKicks : []
+                  model: parent.visible ? ((root.matchDetail ? root.matchDetail.shootoutKicks : []) || []).slice(0, 40) : []
                   delegate: Rectangle {
                     required property var modelData
                     required property int index
@@ -1595,7 +1595,7 @@ Column {
               spacing: Style.space(4)
 
               Repeater {
-                model: matchDetailView.filteredCommentary()
+                model: parent.visible ? ((matchDetailView.filteredCommentary()) || []).slice(0, 60) : []
 
                 delegate: Rectangle {
                   id: commItem
@@ -1841,7 +1841,7 @@ Column {
 
               // Circular Player Nodes
               Repeater {
-                model: (root.matchDetail && root.matchDetail.lineups) ? root.layoutPitchPlayers(
+                model: (parent.visible && root.matchDetail && root.matchDetail.lineups) ? root.layoutPitchPlayers(
                   root.matchDetailLineupTeam === "home" ? root.matchDetail.lineups.homeFormation : root.matchDetail.lineups.awayFormation,
                   root.matchDetailLineupTeam === "home" ? root.matchDetail.lineups.homeStarters : root.matchDetail.lineups.awayStarters
                 ) : []
@@ -1871,7 +1871,7 @@ Column {
               }
 
               Repeater {
-                model: root.matchDetail && root.matchDetail.lineups ? (root.matchDetailLineupTeam === "home" ? root.matchDetail.lineups.homeStarters : root.matchDetail.lineups.awayStarters) : []
+                model: parent.visible ? ((root.matchDetail && root.matchDetail.lineups ? (root.matchDetailLineupTeam === "home" ? root.matchDetail.lineups.homeStarters : root.matchDetail.lineups.awayStarters) : []) || []).slice(0, 11) : []
 
                 delegate: Item {
                   id: starterRow
@@ -1999,7 +1999,7 @@ Column {
               }
 
               Repeater {
-                model: root.matchDetail && root.matchDetail.lineups ? (root.matchDetailLineupTeam === "home" ? root.matchDetail.lineups.homeSubs : root.matchDetail.lineups.awaySubs) : []
+                model: parent.visible ? ((root.matchDetail && root.matchDetail.lineups ? (root.matchDetailLineupTeam === "home" ? root.matchDetail.lineups.homeSubs : root.matchDetail.lineups.awaySubs) : []) || []).slice(0, 21) : []
 
                 delegate: Item {
                   id: subRow
@@ -2338,7 +2338,7 @@ Column {
                   anchors.verticalCenter: parent.verticalCenter
 
                   Repeater {
-                    model: root.matchDetail ? (root.matchDetail.homeForm || []) : []
+                    model: parent.visible ? ((root.matchDetail ? (root.matchDetail.homeForm || []) : []) || []).slice(0, 5) : []
                     delegate: Rectangle {
                       id: hFormPill
                       required property var modelData
@@ -2427,7 +2427,7 @@ Column {
                   anchors.verticalCenter: parent.verticalCenter
 
                   Repeater {
-                    model: root.matchDetail ? (root.matchDetail.awayForm || []) : []
+                    model: parent.visible ? ((root.matchDetail ? (root.matchDetail.awayForm || []) : []) || []).slice(0, 5) : []
                     delegate: Rectangle {
                       id: aFormPill
                       required property var modelData
@@ -2526,7 +2526,7 @@ Column {
                 spacing: Style.space(6)
 
                 Repeater {
-                  model: root.matchDetail ? (root.matchDetail.h2h || []) : []
+                  model: parent.visible ? ((root.matchDetail ? (root.matchDetail.h2h || []) : []) || []).slice(0, 10) : []
                   delegate: Column {
                     id: h2hRow
                     required property var modelData

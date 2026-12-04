@@ -91,7 +91,7 @@ Column {
     }
     Text { width: parent.width; wrapMode: Text.WordWrap; visible: !request.loading && !request.error && view.articles.length === 0; text: "No news available in the current feed."; textFormat: Text.PlainText; color: view.foreground; font.family: view.fontFamily; font.pixelSize: Style.font.caption }
     Repeater {
-      model: view.articles
+      model: parent.visible && view.visible ? (view.articles).slice(0, 100) : []
       delegate: Rectangle {
         id: card
         required property var modelData

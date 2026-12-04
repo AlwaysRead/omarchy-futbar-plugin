@@ -42,4 +42,7 @@ assert.equal(result.standingsGroups[0].entries[0].stats.points, '42');
 assert.equal(result.standingsGroups[0].entries[0].teamName, 'Club');
 assert.equal(run({children: []}).standingsGroups.length, 0);
 assert.equal(run(valid([{team: {id: '2'}}])).standingsGroups[0].entries.length, 1);
+const oversized = run({children: Array(100).fill({name: 'League', standings: {entries: Array(200).fill(entry)}})});
+assert.equal(oversized.standingsGroups.length, 32);
+assert.ok(oversized.standingsGroups.every(g => g.entries.length === 64));
 console.log('PASS: standings rejects array impostors without blocking or replacing prior data');

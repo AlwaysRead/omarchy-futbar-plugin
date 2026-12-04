@@ -2579,7 +2579,7 @@ Panel {
     var rawRed = []
     var rawSaves = []
     var athIds = []
-    var cats = data && Array.isArray(data.categories) ? data.categories : []
+    var cats = data && Array.isArray(data.categories) ? data.categories.slice(0, 32) : []
     for (var c = 0; c < cats.length; c++) {
       var cat = cats[c]
       if (!cat) continue
@@ -3002,9 +3002,11 @@ Panel {
   // through the same helpers as every other sink; rows come back sorted by
   // kickoff with their local calendar day attached.
   function matchRowsFromEvents(events) {
+    events = Array.isArray(events) ? events.slice(0, 500) : []
     var rows = []
     for (var i = 0; i < events.length; i++) {
       var e = events[i]
+      if (!e || typeof e !== "object") continue
       var state = root.eventState(e)
       // Only unplayed fixtures carry a time: upcoming shows the full date
       // and time; started matches just show their state ("67'", "HT", "FT").
@@ -4611,7 +4613,7 @@ Panel {
           var children = data.children === undefined ? [] : data.children
           if (!Array.isArray(children)) throw new Error("Invalid standings children")
           var groups = []
-          for (var c = 0; c < children.length; c++) {
+          for (var c = 0; c < Math.min(children.length, 32); c++) {
             var child = children[c]
             if (!child || typeof child !== "object" || Array.isArray(child)) throw new Error("Invalid standings group")
             var standing = child.standings || {}
@@ -4621,13 +4623,13 @@ Panel {
             var groupAbbrev = String(child.abbreviation || child.shortName || groupName)
             if (rawEntries.length === 0) continue
 
-            var parsedEntries = rawEntries.map(function(entry, index) {
+            var parsedEntries = rawEntries.slice(0, 64).map(function(entry, index) {
               if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error("Invalid standings entry")
               var team = entry.team || {}
               var stats = {}
               var list = entry.stats === undefined ? [] : entry.stats
               if (!Array.isArray(list)) throw new Error("Invalid standings stats")
-              for (var s = 0; s < list.length; s++) {
+              for (var s = 0; s < Math.min(list.length, 64); s++) {
                 var item = list[s]
                 if (!item) continue
                 var key = root.safeIdentifier(String(item.name || ""))
@@ -4777,7 +4779,7 @@ Panel {
           var competitors = comp.competitors || []
           var homeComp = null
           var awayComp = null
-          for (var ci = 0; ci < competitors.length; ci++) {
+          for (var ci = 0; ci < Math.min(competitors.length, 2); ci++) {
             if (competitors[ci].homeAway === "home") homeComp = competitors[ci]
             else if (competitors[ci].homeAway === "away") awayComp = competitors[ci]
           }
@@ -4787,7 +4789,7 @@ Panel {
           var homeTeam = (homeComp && homeComp.team) || {}
           var awayTeam = (awayComp && awayComp.team) || {}
 
-          var rawEvents = Array.isArray(data.keyEvents) ? data.keyEvents : []
+          var rawEvents = Array.isArray(data.keyEvents) ? data.keyEvents.slice(0, 200) : []
           var parsedEvents = []
           for (var ei = 0; ei < rawEvents.length; ei++) {
             var ev = rawEvents[ei]
@@ -4858,12 +4860,12 @@ Panel {
 
           var parsedLeaders = []
           if (Array.isArray(data.leaders)) {
-            for (var lIdx = 0; lIdx < data.leaders.length; lIdx++) {
+            for (var lIdx = 0; lIdx < Math.min(data.leaders.length, 2); lIdx++) {
               var leadTeam = data.leaders[lIdx]
               if (!leadTeam) continue
               var lTeamId = leadTeam.team ? String(leadTeam.team.id || "") : ""
               var isHomeLeader = (homeTeam.id && lTeamId === String(homeTeam.id)) || (lIdx === 0)
-              var catList = Array.isArray(leadTeam.leaders) ? leadTeam.leaders : []
+              var catList = Array.isArray(leadTeam.leaders) ? leadTeam.leaders.slice(0, 16) : []
               var teamCats = []
               for (var cIdx = 0; cIdx < catList.length; cIdx++) {
                 var cat = catList[cIdx]
@@ -4935,9 +4937,9 @@ Panel {
           }
           var roundName = (root.matchDetail && root.matchDetail.roundName) ? root.matchDetail.roundName : ""
           if (Array.isArray(comp.notes)) {
-            for (var nti = 0; nti < comp.notes.length; nti++) {
+            for (var nti = 0; nti < Math.min(comp.notes.length, 16); nti++) {
               var nt = comp.notes[nti]
-              var ntText = nt ? String(nt.headline || nt.text || "") : ""
+              var ntText = nt ? String(nt.headline || nt.text || "").slice(0, 512) : ""
               var mPen = FutData.penaltyScore(ntText)
               if (mPen && shootoutNote === "") {
                 shootoutScore = mPen[1] + " – " + mPen[2]
@@ -4979,7 +4981,7 @@ Panel {
 
           var parsedShootoutKicks = []
           if (Array.isArray(data.commentary)) {
-            for (var cmi = 0; cmi < data.commentary.length; cmi++) {
+            for (var cmi = 0; cmi < Math.min(data.commentary.length, 500) && parsedShootoutKicks.length < 40; cmi++) {
               var cItem = data.commentary[cmi]
               if (!cItem || !cItem.play) continue
               var pPlay = cItem.play
@@ -5000,7 +5002,7 @@ Panel {
             }
           }
           if (parsedShootoutKicks.length === 0 && Array.isArray(comp.details)) {
-            for (var di2 = 0; di2 < comp.details.length; di2++) {
+            for (var di2 = 0; di2 < Math.min(comp.details.length, 200) && parsedShootoutKicks.length < 40; di2++) {
               var dIt = comp.details[di2]
               if (!dIt) continue
               var dtText = (dIt.type && dIt.type.text) ? String(dIt.type.text).toLowerCase() : ""
@@ -5029,14 +5031,14 @@ Panel {
 
           var officialsList = (data.gameInfo && Array.isArray(data.gameInfo.officials)) ? data.gameInfo.officials : []
           var offNames = []
-          for (var oi = 0; oi < officialsList.length; oi++) {
+          for (var oi = 0; oi < Math.min(officialsList.length, 8); oi++) {
             if (officialsList[oi] && officialsList[oi].displayName) offNames.push(officialsList[oi].displayName)
           }
           var officialsStr = offNames.join(", ")
 
           var parsedBroadcasts = []
           var rawBroadcasts = Array.isArray(data.broadcasts) ? data.broadcasts : (Array.isArray(comp.broadcasts) ? comp.broadcasts : [])
-          for (var bi = 0; bi < rawBroadcasts.length; bi++) {
+          for (var bi = 0; bi < Math.min(rawBroadcasts.length, 16); bi++) {
             var bItem = rawBroadcasts[bi]
             var bName = ""
             if (bItem && bItem.media && bItem.media.shortName) bName = String(bItem.media.shortName)
@@ -5060,13 +5062,13 @@ Panel {
           var parsedH2H = []
           if (Array.isArray(data.seasonseries) && data.seasonseries.length > 0) {
             var ssEvents = Array.isArray(data.seasonseries[0].events) ? data.seasonseries[0].events : []
-            for (var h2i = 0; h2i < ssEvents.length; h2i++) {
+            for (var h2i = 0; h2i < Math.min(ssEvents.length, 10); h2i++) {
               var sEv = ssEvents[h2i]
               if (!sEv) continue
               var sComps = Array.isArray(sEv.competitors) ? sEv.competitors : []
               var sH = null
               var sA = null
-              for (var sc = 0; sc < sComps.length; sc++) {
+              for (var sc = 0; sc < Math.min(sComps.length, 2); sc++) {
                 if (sComps[sc].homeAway === "home") sH = sComps[sc]
                 else if (sComps[sc].homeAway === "away") sA = sComps[sc]
               }
@@ -5098,7 +5100,7 @@ Panel {
           var parsedHomeForm = []
           var parsedAwayForm = []
           if (Array.isArray(data.lastFiveGames)) {
-            for (var lfi = 0; lfi < data.lastFiveGames.length; lfi++) {
+            for (var lfi = 0; lfi < Math.min(data.lastFiveGames.length, 2); lfi++) {
               var lfgItem = data.lastFiveGames[lfi]
               if (!lfgItem) continue
               var lfgTeamId = lfgItem.team ? String(lfgItem.team.id || "") : ""
@@ -5106,7 +5108,7 @@ Panel {
               var targetFormList = isHomeLfg ? parsedHomeForm : parsedAwayForm
 
               var lfgEvs = Array.isArray(lfgItem.events) ? lfgItem.events : []
-              for (var ge = 0; ge < lfgEvs.length; ge++) {
+              for (var ge = 0; ge < lfgEvs.length && targetFormList.length < 5; ge++) {
                 var gObj = lfgEvs[ge]
                 if (!gObj) continue
                 var oppObj = gObj.opponent || {}
@@ -5173,7 +5175,7 @@ Panel {
           var parsedMomentum = []
           var rawMom = Array.isArray(data.momentum) ? data.momentum : (Array.isArray(comp.momentum) ? comp.momentum : [])
           if (rawMom.length > 0) {
-            for (var mi = 0; mi < rawMom.length; mi++) {
+            for (var mi = 0; mi < Math.min(rawMom.length, 150); mi++) {
               var mEntry = rawMom[mi]
               if (mEntry === null || mEntry === undefined) continue
               if (typeof mEntry === "number") {
@@ -5192,7 +5194,7 @@ Panel {
 
           var rawHomeScorers = []
           var rawAwayScorers = []
-          var detailsList = Array.isArray(comp.details) ? comp.details : []
+          var detailsList = Array.isArray(comp.details) ? comp.details.slice(0, 200) : []
           if (detailsList.length > 0) {
             for (var di = 0; di < detailsList.length; di++) {
               var dItem = detailsList[di]
@@ -5252,8 +5254,8 @@ Panel {
             }
           }
 
-          var homeScorers = formatGroupedScorers(rawHomeScorers)
-          var awayScorers = formatGroupedScorers(rawAwayScorers)
+          var homeScorers = formatGroupedScorers(rawHomeScorers.slice(0, 20))
+          var awayScorers = formatGroupedScorers(rawAwayScorers.slice(0, 20))
 
           var matchDateStr = ""
           if (comp.date) {
@@ -5308,8 +5310,8 @@ Panel {
             awaySubs: []
           }
 
-          var subMap = {}
-          var rawKeyEvs = Array.isArray(data.keyEvents) ? data.keyEvents : []
+          var subMap = Object.create(null)
+          var rawKeyEvs = Array.isArray(data.keyEvents) ? data.keyEvents.slice(0, 200) : []
           for (var kei = 0; kei < rawKeyEvs.length; kei++) {
             var ke = rawKeyEvs[kei]
             if (!ke) continue
@@ -5369,7 +5371,7 @@ Panel {
                 isHomeRoster = (rIdx === 0)
               }
               var rFormation = root.sanitizePlainText(String(rTeam.formation || ""))
-              var rPlayers = Array.isArray(rTeam.roster) ? rTeam.roster.slice(0, 64) : []
+              var rPlayers = Array.isArray(rTeam.roster) ? rTeam.roster.slice(0, 32) : []
               var rStarters = []
               var rSubs = []
 
@@ -5385,7 +5387,7 @@ Panel {
                 if (pName === "") continue
                 var pStats = {}
                 if (Array.isArray(pObj.stats)) {
-                  for (var si = 0; si < pObj.stats.length; si++) {
+                  for (var si = 0; si < Math.min(pObj.stats.length, 64); si++) {
                     var st = pObj.stats[si]
                     if (st && st.name) {
                       pStats[st.name] = Number(st.value !== undefined ? st.value : (st.displayValue || 0)) || 0
@@ -5430,7 +5432,7 @@ Panel {
                 var eventDetails = []
                 var pitchEvents = []
                 if (Array.isArray(pObj.plays)) {
-                  for (var pli = 0; pli < pObj.plays.length; pli++) {
+                  for (var pli = 0; pli < Math.min(pObj.plays.length, 64); pli++) {
                     var pl = pObj.plays[pli]
                     if (!pl) continue
                     var clk = pl.clock && pl.clock.displayValue ? String(pl.clock.displayValue).trim() : ""
@@ -5549,7 +5551,7 @@ Panel {
             String(comp.series && (comp.series.title || (Array.isArray(comp.series) && comp.series[0] ? comp.series[0].title : "")) || "")
           ]
           if (Array.isArray(comp.notes)) {
-            for (var cni = 0; cni < comp.notes.length; cni++) {
+            for (var cni = 0; cni < Math.min(comp.notes.length, 16); cni++) {
               var cnItem = comp.notes[cni]
               if (cnItem && (cnItem.headline || cnItem.text)) stageTextParts.push(String(cnItem.headline || cnItem.text))
             }

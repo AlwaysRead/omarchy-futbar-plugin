@@ -211,7 +211,7 @@ Column {
           spacing: Style.space(6)
 
           Repeater {
-            model: root ? root.standingsGroups : []
+            model: standingsView.visible && standingsView.viewMode === "table" ? (root ? root.standingsGroups : []).slice(0, 32) : []
 
             Button {
               focusable: true
@@ -293,7 +293,7 @@ Column {
               verticalAlignment: Text.AlignVCenter
             }
             Repeater {
-              model: root ? root.standingsColumns : []
+              model: standingsView.visible && standingsView.viewMode === "table" ? (root ? root.standingsColumns : []).slice(0, 16) : []
               Text {
                 textFormat: Text.PlainText
                 width: standingsView.standingsStatWidth
@@ -310,7 +310,7 @@ Column {
           }
 
           Repeater {
-            model: root ? root.standings : []
+            model: standingsView.visible && standingsView.viewMode === "table" ? (root ? root.standings : []).slice(0, 64) : []
             width: parent.width
 
             Rectangle {
@@ -456,7 +456,7 @@ Column {
                   }
                 }
                 Repeater {
-                  model: root ? root.standingsColumns : []
+                  model: standingsView.visible && standingsView.viewMode === "table" ? (root ? root.standingsColumns : []).slice(0, 16) : []
                   Text {
                     textFormat: Text.PlainText
                     width: standingsView.standingsStatWidth
@@ -501,7 +501,7 @@ Column {
         spacing: Style.space(14)
         visible: standingsView.viewMode === "table" && (root ? (root.standings.length > 0 && root.standingsLegend.length > 0) : false)
         Repeater {
-          model: root ? root.standingsLegend : []
+          model: standingsView.visible && standingsView.viewMode === "table" ? (root ? root.standingsLegend : []).slice(0, 32) : []
           Row {
             spacing: Style.space(5)
             Rectangle {

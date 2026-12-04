@@ -132,7 +132,7 @@ Item {
     } else {
       var bList = []
       if (Array.isArray(comp.broadcasts)) {
-        for (var bi = 0; bi < comp.broadcasts.length; bi++) {
+        for (var bi = 0; bi < Math.min(comp.broadcasts.length, 16); bi++) {
           var m = comp.broadcasts[bi].media
           if (m && m.shortName) bList.push(clean(String(m.shortName)))
         }
@@ -157,11 +157,12 @@ Item {
         try {
           var data = JSON.parse(text)
           var list = []
-          var res = Array.isArray(data.results) ? data.results : []
+          var res = Array.isArray(data.results) ? data.results.slice(0, 16) : []
           for (var i = 0; i < res.length; i++) {
             var group = res[i]
-            var contents = Array.isArray(group.contents) ? group.contents : []
-            for (var j = 0; j < contents.length; j++) {
+            if (!group || typeof group !== "object") continue
+            var contents = Array.isArray(group.contents) ? group.contents.slice(0, 100) : []
+            for (var j = 0; j < contents.length && list.length < 100; j++) {
               var item = contents[j]
               if (!item) continue
               var sport = String(item.sport || "").toLowerCase()
@@ -290,10 +291,11 @@ Item {
         try {
           var data = JSON.parse(text)
           var cats = data && Array.isArray(data.splits && data.splits.categories) ? data.splits.categories : []
-          var statMap = {}
-          for (var ci = 0; ci < cats.length; ci++) {
-            var stList = cats[ci].stats || []
+          var statMap = Object.create(null)
+          for (var ci = 0; ci < Math.min(cats.length, 32); ci++) {
+            var stList = cats[ci] && Array.isArray(cats[ci].stats) ? cats[ci].stats.slice(0, 64) : []
             for (var si = 0; si < stList.length; si++) {
+              if (!stList[si] || typeof stList[si] !== "object") continue
               statMap[stList[si].name] = String(stList[si].displayValue !== undefined ? stList[si].displayValue : stList[si].value)
             }
           }
@@ -378,10 +380,11 @@ Item {
         try {
           var data = JSON.parse(text)
           var cats = data && Array.isArray(data.splits && data.splits.categories) ? data.splits.categories : []
-          var statMap = {}
-          for (var ci = 0; ci < cats.length; ci++) {
-            var stList = cats[ci].stats || []
+          var statMap = Object.create(null)
+          for (var ci = 0; ci < Math.min(cats.length, 32); ci++) {
+            var stList = cats[ci] && Array.isArray(cats[ci].stats) ? cats[ci].stats.slice(0, 64) : []
             for (var si = 0; si < stList.length; si++) {
+              if (!stList[si] || typeof stList[si] !== "object") continue
               statMap[stList[si].name] = String(stList[si].displayValue !== undefined ? stList[si].displayValue : stList[si].value)
             }
           }
@@ -414,14 +417,15 @@ Item {
         root.compStatInFlightUrl = ""
         root.compStatInFlightGen = 0
         if (finishedUrl !== "" && finishedGen === root._compStatRequestGen) {
-          var statMap = {}
+          var statMap = Object.create(null)
           if (typeof text === "string" && text.length > 0 && text.length <= 2097152) {
             try {
               var data = JSON.parse(text)
               var cats = data && Array.isArray(data.splits && data.splits.categories) ? data.splits.categories : []
-              for (var ci = 0; ci < cats.length; ci++) {
-                var stList = cats[ci].stats || []
+              for (var ci = 0; ci < Math.min(cats.length, 32); ci++) {
+                var stList = cats[ci] && Array.isArray(cats[ci].stats) ? cats[ci].stats.slice(0, 64) : []
                 for (var si = 0; si < stList.length; si++) {
+                  if (!stList[si] || typeof stList[si] !== "object") continue
                   statMap[stList[si].name] = String(stList[si].displayValue !== undefined ? stList[si].displayValue : stList[si].value)
                 }
               }
@@ -555,7 +559,7 @@ Item {
               // Check if team is explicitly a club from its links or logo path
               var isClub = false
               if (t.links && Array.isArray(t.links)) {
-                for (var li = 0; li < t.links.length; li++) {
+                for (var li = 0; li < Math.min(t.links.length, 16); li++) {
                   var href = t.links[li] && t.links[li].href ? String(t.links[li].href) : ""
                   if (href.indexOf("/club/") !== -1) {
                     isClub = true
@@ -579,7 +583,7 @@ Item {
 
               if (isNat) {
                 var isYouth = (tName.match(/\bU-?\d{1,2}\b/i) !== null) || (tSlug.indexOf(".u") !== -1) || (tLower.indexOf("youth") !== -1)
-                var rawSeasons = String(t.seasons || "")
+                var rawSeasons = String(t.seasons || "").slice(0, 512)
                 var cleanSeasons = rawSeasons
                 var yrMatches = rawSeasons.match(/\b(19\d\d|20\d\d)\b/g)
                 if (yrMatches && yrMatches.length > 0) {
@@ -808,6 +812,7 @@ Item {
           var logData = JSON.parse(text)
           var entries = logData && Array.isArray(logData.entries) ? logData.entries.slice(0, profileRequests.maxPlayerLogEntries) : []
           var teamMap = Object.create(null)
+          var teamCount = 0
           var isIntlLeague = function(lg) {
             return root.isIntlLeague(lg)
           }
@@ -833,17 +838,19 @@ Item {
             if (teamId !== "" && year !== "") {
               if (root.isPreseasonLeague(lgSlug)) continue
               if (!teamMap[teamId]) {
+                if (teamCount >= 40) continue
                 teamMap[teamId] = { teamId: teamId, start: parseInt(year), end: parseInt(year), leagues: [], urls: [] }
+                teamCount++
               } else {
                 var yInt = parseInt(year)
                 if (yInt < teamMap[teamId].start) teamMap[teamId].start = yInt
                 if (yInt > teamMap[teamId].end) teamMap[teamId].end = yInt
               }
-              if (lgSlug !== "" && teamMap[teamId].leagues.indexOf(lgSlug) === -1) {
+              if (lgSlug !== "" && teamMap[teamId].leagues.length < 16 && teamMap[teamId].leagues.indexOf(lgSlug) === -1) {
                 teamMap[teamId].leagues.push(lgSlug)
               }
               var cleanStatUrl = statUrl.replace(/^http:\/\//i, "https://")
-              if (cleanStatUrl !== "" && root.isValidEspnApiUrl(cleanStatUrl) && teamMap[teamId].urls.indexOf(cleanStatUrl) === -1) {
+              if (cleanStatUrl !== "" && teamMap[teamId].urls.length < 64 && root.isValidEspnApiUrl(cleanStatUrl) && teamMap[teamId].urls.indexOf(cleanStatUrl) === -1) {
                 teamMap[teamId].urls.push(cleanStatUrl)
               }
             }
@@ -1159,7 +1166,7 @@ Item {
               var rec = t.record && t.record.items && t.record.items[0] ? t.record.items[0] : null
               var statsList = rec && Array.isArray(rec.stats) ? rec.stats : []
               var getStat = function(name) {
-                for (var si = 0; si < statsList.length; si++) {
+                for (var si = 0; si < Math.min(statsList.length, 64); si++) {
                   if (statsList[si].name === name) return String(statsList[si].value)
                 }
                 return ""
@@ -1192,7 +1199,7 @@ Item {
               var venueStr = vName !== "" ? (vCity !== "" ? vName + " (" + vCity + ")" : vName) : ""
               var webLink = ""
               if (t.links && Array.isArray(t.links)) {
-                for (var li = 0; li < t.links.length; li++) {
+                for (var li = 0; li < Math.min(t.links.length, 16); li++) {
                   if (t.links[li].href && (t.links[li].rel && (t.links[li].rel.indexOf("clubhouse") !== -1 || t.links[li].rel.indexOf("desktop") !== -1))) {
                     webLink = t.links[li].href
                     break
@@ -1299,10 +1306,11 @@ Item {
           try {
             var sData = JSON.parse(text)
             var cats = sData && Array.isArray(sData.splits && sData.splits.categories) ? sData.splits.categories : []
-            var sMap = {}
-            for (var ci = 0; ci < cats.length; ci++) {
-              var stList = cats[ci].stats || []
+            var sMap = Object.create(null)
+            for (var ci = 0; ci < Math.min(cats.length, 32); ci++) {
+              var stList = cats[ci] && Array.isArray(cats[ci].stats) ? cats[ci].stats.slice(0, 64) : []
               for (var si = 0; si < stList.length; si++) {
+                if (!stList[si] || typeof stList[si] !== "object") continue
                 var sItem = stList[si]
                 var rawVal = sItem.value !== undefined ? sItem.value : sItem.displayValue
                 sMap[sItem.name] = rawVal
@@ -1440,13 +1448,13 @@ Item {
             var data = JSON.parse(text)
             var children = data && Array.isArray(data.children) ? data.children : []
             if (children.length > 0 && children[0].standings && Array.isArray(children[0].standings.entries)) {
-              var rawEntries = children[0].standings.entries
+              var rawEntries = children[0].standings.entries.slice(0, 64)
               var parsed = []
               for (var i = 0; i < rawEntries.length; i++) {
                 var ent = rawEntries[i]
                 var tm = ent.team || {}
                 var st = {}
-                for (var si = 0; si < (ent.stats || []).length; si++) {
+                for (var si = 0; si < Math.min((ent.stats || []).length, 64); si++) {
                   st[ent.stats[si].name] = ent.stats[si].displayValue !== undefined ? String(ent.stats[si].displayValue) : ""
                 }
                 parsed.push({
@@ -1489,11 +1497,12 @@ Item {
             var gks = [], defs = [], mids = [], fwds = [], allList = []
             var scorersList = [], assistersList = [], cardersList = []
             var ageSum = 0, ageCount = 0
-            var natSet = {}
+            var natSet = Object.create(null)
 
             var rosterEntries = aths.slice(0, profileRequests.maxClubRosterEntries)
             for (var ai = 0; ai < rosterEntries.length; ai++) {
               var a = rosterEntries[ai]
+              if (!a || typeof a !== "object") continue
               var nat = a.citizenship ? String(a.citizenship) : (a.flag && a.flag.alt ? String(a.flag.alt) : "")
               if (nat !== "") natSet[nat] = true
               var pName = a.position && a.position.displayName ? String(a.position.displayName) : (a.position && a.position.name ? String(a.position.name) : "Other")
@@ -1502,11 +1511,12 @@ Item {
               var sName = String(a.shortName || dName)
 
               // Parse athlete season stats
-              var statsMap = {}
+              var statsMap = Object.create(null)
               var cats = a.statistics && a.statistics.splits && Array.isArray(a.statistics.splits.categories) ? a.statistics.splits.categories : []
-              for (var ci = 0; ci < cats.length; ci++) {
-                var stList = cats[ci].stats || []
+              for (var ci = 0; ci < Math.min(cats.length, 32); ci++) {
+                var stList = cats[ci] && Array.isArray(cats[ci].stats) ? cats[ci].stats.slice(0, 64) : []
                 for (var si = 0; si < stList.length; si++) {
+                  if (!stList[si] || typeof stList[si] !== "object") continue
                   statsMap[stList[si].name] = parseFloat(stList[si].value !== undefined ? stList[si].value : stList[si].displayValue) || 0
                 }
               }
@@ -1618,7 +1628,7 @@ Item {
             var avgAgeStr = ageCount > 0 ? (ageSum / ageCount).toFixed(1) : ""
             var natCount = Object.keys(natSet).length
 
-            var coaches = rData && Array.isArray(rData.coach) ? rData.coach : []
+            var coaches = rData && Array.isArray(rData.coach) ? rData.coach.slice(0, 16) : []
             var cleanTxt = (root && root.sanitizePlainText) ? root.sanitizePlainText : function(v) { return String(v || "") }
             var mName = ""
             var staffList = []

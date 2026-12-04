@@ -49,6 +49,8 @@ elif '/news' in url:
  data={'articles':[{'headline':'Football headline '+str(i)+': a longer story to test wrapping and scaling','description':'A recorded-style summary for offline layout checks.','published':'2026-10-20','links':{'web':{'href':'https://www.espn.com/soccer/story/_/id/1'}}} for i in range(20)]}
 elif '/athletes/123' in url:
  data.update({'id':'123','fullName':'Fixture player with a long display name','displayName':'Fixture player'})
+elif '/summary?' in url:
+ data={'id':'123','header':{'league':{'name':'Fixture competition','slug':'esp.1'},'competitions':[{'competitors':[{'homeAway':'home','team':{'id':'83','displayName':'Fixture home'},'score':'2'},{'homeAway':'away','team':{'id':'84','displayName':'Fixture away'},'score':'1'}],'status':{'type':{'state':'post','completed':True,'description':'Full Time'}}}]},'boxscore':{'teams':[{'team':{'id':'83'},'statistics':[{'name':'possessionPct','displayValue':'58'},{'name':'totalShots','displayValue':'12'}]},{'team':{'id':'84'},'statistics':[{'name':'possessionPct','displayValue':'42'},{'name':'totalShots','displayValue':'8'}]}]},'keyEvents':[{'text':'Fixture player scores','type':{'text':'Goal'},'clock':{'displayValue':"45+2"},'team':{'id':'83'},'participants':[{'athlete':{'displayName':'Fixture player'}}]}]}
 print(json.dumps(data))
 ''')
         for name in ('fetch_image.py', 'fetch_photo.py'):

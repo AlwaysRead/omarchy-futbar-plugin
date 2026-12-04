@@ -8,6 +8,19 @@ Item {
   id: image
   property string remoteSource: ""
   property bool newsPhoto: false
+  // Some callers hide the image itself until Ready; observe its parent instead.
+  property bool fetchingEnabled: parent ? parent.visible : visible
+  onFetchingEnabledChanged: {
+    if (!restart || !fetcher) return
+    if (fetchingEnabled) restart.start()
+    else {
+      restart.stop()
+      if (fetcher.running) {
+        generation++
+        fetcher.running = false
+      }
+    }
+  }
   readonly property string cacheKey: (newsPhoto ? "photo:" : "") + remoteSource
   property string fetchingKey: ""
   property string fetchingUrl: ""
@@ -52,9 +65,9 @@ Item {
     generation++
     source = ""
     if (fetcher.running) fetcher.running = false
-    restart.start()
+    if (fetchingEnabled) restart.start()
   }
-  Component.onCompleted: restart.start()
+  Component.onCompleted: if (fetchingEnabled) restart.start()
   Component.onDestruction: {
     if (hasSlot) ImageCache.release()
   }
@@ -62,6 +75,7 @@ Item {
     id: restart
     interval: 100
     onTriggered: {
+      if (!image.fetchingEnabled) return
       if (fetcher.running || image.hasSlot) { restart.start(); return }
       if (image.remoteSource === "") return
       var cached = ImageCache.lookup(image.cacheKey)

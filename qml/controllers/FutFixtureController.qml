@@ -93,13 +93,13 @@ Item {
   }
 
   function startScoreboards() {
-    var slugs = root.competitionSlugs.slice()
+    var slugs = root.competitionSlugs.slice(0, 16)
     var primarySlug = root.safeIdentifier(root.league || "esp.1")
     var pIdx = slugs.indexOf(primarySlug)
     if (pIdx > 0) slugs.splice(pIdx, 1)
     if (slugs.indexOf(primarySlug) === -1) slugs.unshift(primarySlug)
     else if (slugs[0] !== primarySlug) slugs.unshift(primarySlug)
-    root.scoreboardQueue = slugs
+    root.scoreboardQueue = slugs.slice(0, 16)
     root._sbRetry = {}
     root.kickScoreboards()
   }
@@ -151,8 +151,8 @@ Item {
         map[slug] = info
         root.leagueInfo = map
       }
-      var merged = root.collectedEvents.slice()
-      var events = Array.isArray(data.events) ? data.events : []
+      var merged = root.collectedEvents.slice(0, 500)
+      var events = Array.isArray(data.events) ? data.events.slice(0, 500) : []
       for (var e = 0; e < events.length; e++) {
         if (!root.eventMatchesTeam(events[e])) continue
         if (events[e].competitionSlug === undefined) events[e].competitionSlug = slug
@@ -169,7 +169,7 @@ Item {
         if (existingIndex !== -1) {
           merged[existingIndex] = events[e]
         } else {
-          merged.push(events[e])
+          if (merged.length < 500) merged.push(events[e])
         }
       }
       root.collectedEvents = merged
@@ -294,19 +294,20 @@ Item {
           } else if (root.fetchStage === "schedule" || root.fetchStage === "schedule_past" || root.fetchStage === "schedule_future") {
             if (!Array.isArray(data.events)) throw new Error("Unsupported schedule data")
             root.fixtureCycleReceived = true
-            var events = Array.isArray(data.events) ? data.events : []
-            var merged = root.collectedEvents.slice()
-            var slugs = root.competitionSlugs.slice()
+            var events = Array.isArray(data.events) ? data.events.slice(0, 500) : []
+            var merged = root.collectedEvents.slice(0, 500)
+            var slugs = root.competitionSlugs.slice(0, 16)
             var map = Object.assign({}, root.leagueInfo)
             for (var e = 0; e < events.length; e++) {
               var ev = events[e]
+              if (!ev || typeof ev !== "object") continue
               var comp = (ev.competitions && ev.competitions[0]) || {}
               if (!ev.status && comp.status) ev.status = comp.status
               var lgSlug = (ev.league && ev.league.slug) ? root.safeIdentifier(ev.league.slug) : root.safeIdentifier(root.league)
               if (ev.competitionSlug === undefined) ev.competitionSlug = lgSlug
               var lgName = (ev.league && (ev.league.name || ev.league.shortName || ev.league.abbreviation)) ? String(ev.league.name || ev.league.shortName || ev.league.abbreviation) : ""
               if (ev.competitionName === undefined && lgName !== "") ev.competitionName = lgName
-              if (lgSlug !== "" && slugs.indexOf(lgSlug) === -1) slugs.push(lgSlug)
+              if (lgSlug !== "" && slugs.length < 16 && slugs.indexOf(lgSlug) === -1) slugs.push(lgSlug)
               if (lgSlug !== "" && !map[lgSlug] && ev.league) {
                 map[lgSlug] = {
                   name: root.sanitizePlainText(String(ev.league.name || ev.league.abbreviation || lgSlug)),
@@ -318,7 +319,7 @@ Item {
                 if (String(merged[k].id) === String(ev.id)) { existingIndex = k; break }
               }
               if (existingIndex !== -1) merged[existingIndex] = ev
-              else merged.push(ev)
+              else if (merged.length < 500) merged.push(ev)
             }
             root.collectedEvents = merged
             root.competitionSlugs = slugs
@@ -334,13 +335,13 @@ Item {
               return
             }
           } else if (root.fetchStage === "discover") {
-            var items = data.items || []
+            var items = Array.isArray(data.items) ? data.items.slice(0, 500) : []
             var slugs = []
             for (var k = 0; k < items.length; k++) {
               var m = String(items[k].$ref || "").match(/\/leagues\/([^\/]+)\/events\//)
               if (m) {
                 var cleanSlug = root.safeIdentifier(m[1])
-                if (cleanSlug !== "" && slugs.indexOf(cleanSlug) === -1) slugs.push(cleanSlug)
+                if (cleanSlug !== "" && slugs.length < 16 && slugs.indexOf(cleanSlug) === -1) slugs.push(cleanSlug)
               }
             }
             if (slugs.length === 0 && root.safeIdentifier(root.league) !== "") slugs.push(root.safeIdentifier(root.league))

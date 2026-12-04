@@ -784,7 +784,7 @@ var leagues = [
 
   function collectTournamentBracketRounds(events, acc) {
     if (!acc || !Array.isArray(events)) return;
-    for (var ei = 0; ei < events.length; ei++) {
+    for (var ei = 0; ei < Math.min(events.length, 500); ei++) {
       var ev = events[ei];
       if (!ev) continue;
       var eventSeasonYear = Number(ev.season && ev.season.year);
@@ -792,7 +792,7 @@ var leagues = [
       var comp = (ev.competitions && ev.competitions[0]) || {};
       var notes = Array.isArray(comp.notes) ? comp.notes : [];
       var noteTexts = [];
-      for (var ni = 0; ni < notes.length; ni++) {
+      for (var ni = 0; ni < Math.min(notes.length, 16); ni++) {
         if (notes[ni] && (notes[ni].headline || notes[ni].text)) {
           noteTexts.push(notes[ni].headline || notes[ni].text);
         }
@@ -830,6 +830,7 @@ var leagues = [
 
       var s = acc.seenSeries[idKey] || acc.seenSeries[nameKey];
       if (!s) {
+        if (acc.map[rName].length >= 64 || (acc.seriesCount || 0) >= 256) continue;
         s = {
           roundName: rName,
           teamA: hName, idA: hId, logoA: hLogo, leg1_A: "", leg2_A: "", agg_A: "",
@@ -845,6 +846,7 @@ var leagues = [
         acc.seenSeries[idKey] = s;
         acc.seenSeries[nameKey] = s;
         acc.map[rName].push(s);
+        acc.seriesCount = (acc.seriesCount || 0) + 1;
       }
 
       if (sCompetitors.length > 0) s.seriesCompetitors = sCompetitors;
@@ -916,12 +918,12 @@ var leagues = [
     }
 
     var builtBracket = [];
-    for (var oi = 0; oi < orderedNames.length; oi++) {
+    for (var oi = 0; oi < Math.min(orderedNames.length, 20); oi++) {
       var on = orderedNames[oi];
       if (roundsMap[on] && roundsMap[on].length > 0) {
         var roundMatchups = [];
         var seriesList = roundsMap[on];
-        for (var si = 0; si < seriesList.length; si++) {
+        for (var si = 0; si < Math.min(seriesList.length, 64); si++) {
           var sObj = seriesList[si];
           var has2Legs = sObj.isLeg2Found || (sObj.leg1_A !== "" && sObj.leg2_A !== "");
 
@@ -1678,34 +1680,36 @@ var leagues = [
     var boxTeams = (data.boxscore && Array.isArray(data.boxscore.teams)) ? data.boxscore.teams : [];
     if (boxTeams.length < 2) return parsedStats;
 
-    var hBox = boxTeams[0];
-    var aBox = boxTeams[1];
+    var hBox = boxTeams[0] || {};
+    var aBox = boxTeams[1] || {};
     if (homeTeam && homeTeam.id && hBox.team && String(hBox.team.id) !== String(homeTeam.id)) {
-      hBox = boxTeams[1];
-      aBox = boxTeams[0];
+      hBox = boxTeams[1] || {};
+      aBox = boxTeams[0] || {};
     }
 
     var hStatsList = Array.isArray(hBox.statistics) ? hBox.statistics : [];
     var aStatsList = Array.isArray(aBox.statistics) ? aBox.statistics : [];
-    var hMap = {};
-    var aMap = {};
-    for (var si = 0; si < hStatsList.length; si++) {
+    var hMap = Object.create(null);
+    var aMap = Object.create(null);
+    for (var si = 0; si < Math.min(hStatsList.length, 64); si++) {
       if (hStatsList[si] && hStatsList[si].name) hMap[hStatsList[si].name] = hStatsList[si].displayValue;
     }
-    for (var sj = 0; sj < aStatsList.length; sj++) {
+    for (var sj = 0; sj < Math.min(aStatsList.length, 64); sj++) {
       if (aStatsList[sj] && aStatsList[sj].name) aMap[aStatsList[sj].name] = aStatsList[sj].displayValue;
     }
     if (Array.isArray(data.leaders)) {
-      for (var ldi = 0; ldi < data.leaders.length; ldi++) {
+      for (var ldi = 0; ldi < Math.min(data.leaders.length, 2); ldi++) {
         var ldt = data.leaders[ldi];
         if (!ldt) continue;
         var isHld = (homeTeam && homeTeam.id && ldt.team && String(ldt.team.id) === String(homeTeam.id)) || (ldi === 0);
         var clist = Array.isArray(ldt.leaders) ? ldt.leaders : [];
-        for (var ci = 0; ci < clist.length; ci++) {
+        for (var ci = 0; ci < Math.min(clist.length, 16); ci++) {
+          if (!clist[ci]) continue;
           var alist = Array.isArray(clist[ci].leaders) ? clist[ci].leaders : [];
-          for (var ai = 0; ai < alist.length; ai++) {
+          for (var ai = 0; ai < Math.min(alist.length, 4); ai++) {
+            if (!alist[ai]) continue;
             var slist = Array.isArray(alist[ai].statistics) ? alist[ai].statistics : [];
-            for (var sli = 0; sli < slist.length; sli++) {
+            for (var sli = 0; sli < Math.min(slist.length, 64); sli++) {
               var so = slist[sli];
               if (so && (so.name === "expectedGoals" || so.name === "expectedGoalsConceded")) {
                 (isHld ? hMap : aMap)[so.name] = so.displayValue;
@@ -1886,12 +1890,12 @@ var leagues = [
 
     var goals = [];
     var assists = [];
-    var statsList = data && Array.isArray(data.stats) ? data.stats : [];
+    var statsList = data && Array.isArray(data.stats) ? data.stats.slice(0, 32) : [];
     for (var i = 0; i < statsList.length; i++) {
       var cat = statsList[i];
       if (!cat) continue;
       var catName = String(cat.name || "");
-      var leaders = Array.isArray(cat.leaders) ? cat.leaders : [];
+      var leaders = Array.isArray(cat.leaders) ? cat.leaders.slice(0, 100) : [];
       var out = [];
       for (var j = 0; j < leaders.length; j++) {
         var l = leaders[j];
@@ -1902,7 +1906,7 @@ var leagues = [
         var matchRegex = disp.match(/Matches:\s*(\d+)/i);
         var apps = matchRegex ? matchRegex[1] : "";
         if (apps === "") {
-          var athStats = Array.isArray(ath.statistics) ? ath.statistics : [];
+          var athStats = Array.isArray(ath.statistics) ? ath.statistics.slice(0, 64) : [];
           for (var s = 0; s < athStats.length; s++) {
             if (athStats[s] && athStats[s].name === "appearances") {
               apps = String(athStats[s].displayValue !== undefined ? athStats[s].displayValue : (athStats[s].value !== undefined ? Math.round(Number(athStats[s].value)) : ""));

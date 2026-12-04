@@ -423,6 +423,7 @@ Column {
 
         Button {
           objectName: "showMoreHistoryMatches"
+          focusable: true
           visible: playerMatchesCol.visible && profileDedicatedView.displayedHistoryMatches.length < playerHistory.matches.length
           text: "Show " + Math.min(profileDedicatedView.historyPageSize, playerHistory.matches.length - profileDedicatedView.displayedHistoryMatches.length) + " more matches"
           Accessible.name: text

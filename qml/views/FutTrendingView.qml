@@ -31,7 +31,7 @@ Column {
   property string trendingFilterText: ""
 
   readonly property var followedNamesMap: {
-    var map = {}
+    var map = Object.create(null)
     if (root && root.allFollowedTabs) {
       var tabs = root.allFollowedTabs()
       for (var i = 0; i < tabs.length; i++) {
@@ -212,8 +212,9 @@ Column {
     }
 
     var parsed = []
-    for (var i = 0; i < events.length; i++) {
+    for (var i = 0; i < Math.min(events.length, 300); i++) {
       var e = events[i]
+      if (!e || typeof e !== "object") continue
       var comp = (e.competitions && e.competitions[0]) || {}
       var competitors = comp.competitors || []
       if (competitors.length < 2) continue
@@ -230,7 +231,7 @@ Column {
       var lid = m ? m[1] : ""
       var slug = ""
       if (Array.isArray(comp.odds)) {
-        for (var oi = 0; oi < comp.odds.length; oi++) {
+        for (var oi = 0; oi < Math.min(comp.odds.length, 16); oi++) {
           var o = comp.odds[oi]
           if (o && o.moneyline && o.moneyline.home && o.moneyline.home.close && o.moneyline.home.close.link && o.moneyline.home.close.link.tracking && o.moneyline.home.close.link.tracking.tags && o.moneyline.home.close.link.tracking.tags.league) {
             slug = o.moneyline.home.close.link.tracking.tags.league
@@ -295,7 +296,7 @@ Column {
       }
       var roundName = ""
       if (Array.isArray(comp.notes)) {
-        for (var ni = 0; ni < comp.notes.length; ni++) {
+        for (var ni = 0; ni < Math.min(comp.notes.length, 16); ni++) {
           var nt = comp.notes[ni] && comp.notes[ni].headline ? String(comp.notes[ni].headline) : ""
           var mPen = nt.match(/(\d+)\s*[-–]\s*(\d+)\s*(?:on\s+)?penalties/i)
           if (mPen && shootoutNote === "") {
@@ -387,7 +388,7 @@ Column {
     var list = filteredMatches || []
     if (list.length === 0) return []
 
-    var map = {}
+    var map = Object.create(null)
     var groups = []
 
     for (var i = 0; i < list.length; i++) {
@@ -841,7 +842,7 @@ Column {
     visible: trendingView.groupedTournaments.length > 0
 
     Repeater {
-      model: trendingView.groupedTournaments
+      model: trendingView.visible ? trendingView.groupedTournaments : []
       delegate: Column {
         id: tournamentSection
         required property var modelData
@@ -940,7 +941,7 @@ Column {
           visible: !trendingView.collapsedMap[tournamentSection.modelData.key]
 
           Repeater {
-            model: tournamentSection.visibleMatches
+            model: tournamentSection.visible ? tournamentSection.visibleMatches : []
             delegate: Item {
               id: matchRow
               required property var modelData

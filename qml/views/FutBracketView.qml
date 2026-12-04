@@ -25,10 +25,10 @@ Column {
   readonly property real connW: Style.space(20)
 
   readonly property int maxRoundMatches: {
-    var rounds = bracketView.bracketData || []
+    var rounds = (bracketView.bracketData || []).slice(0, 20)
     var maxM = 1
     for (var i = 0; i < rounds.length; i++) {
-      var cnt = (rounds[i].matchups || []).length
+      var cnt = Math.min((rounds[i].matchups || []).length, 64)
       if (cnt > maxM) maxM = cnt
     }
     return Math.max(1, maxM)
@@ -180,7 +180,7 @@ Column {
       height: bracketView.treeCanvasHeight
 
       Repeater {
-        model: bracketView.bracketData || []
+        model: parent.visible && bracketView.visible ? (bracketView.bracketData || []).slice(0, 20) : []
 
         delegate: Row {
           id: roundTreeBranch
@@ -189,9 +189,9 @@ Column {
           spacing: 0
           height: bracketView.treeCanvasHeight
 
-          readonly property int curMatchCount: (roundTreeBranch.modelData && roundTreeBranch.modelData.matchups) ? roundTreeBranch.modelData.matchups.length : 1
+          readonly property int curMatchCount: (roundTreeBranch.modelData && roundTreeBranch.modelData.matchups) ? Math.min(roundTreeBranch.modelData.matchups.length, 64) : 1
           readonly property var prevRound: roundTreeBranch.index > 0 ? bracketView.bracketData[roundTreeBranch.index - 1] : null
-          readonly property int prevMatchCount: (prevRound && prevRound.matchups) ? prevRound.matchups.length : 1
+          readonly property int prevMatchCount: (prevRound && prevRound.matchups) ? Math.min(prevRound.matchups.length, 64) : 1
 
           // Visual Progression Connector Column
           Item {
@@ -298,7 +298,7 @@ Column {
 
             // Cards positioned at exact calculated midpoints
             Repeater {
-              model: roundTreeBranch.modelData.matchups || []
+              model: parent.visible && bracketView.visible ? (roundTreeBranch.modelData.matchups || []).slice(0, 64) : []
 
               delegate: Rectangle {
                 id: mCard

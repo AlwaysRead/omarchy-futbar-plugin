@@ -216,6 +216,7 @@ Column {
 
   Button {
     objectName: "showMoreSquadPlayers"
+    focusable: true
     width: parent.width
     visible: squadTab.displayedSquadList.length < squadTab.currentSquadList.length
     text: "Show " + Math.min(squadTab.initialSquadRows, squadTab.currentSquadList.length - squadTab.displayedSquadList.length) + " more players"
