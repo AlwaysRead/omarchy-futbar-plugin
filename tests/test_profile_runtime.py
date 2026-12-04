@@ -36,19 +36,37 @@ if '/athletes/456' in url:
  data.update({'id':'456','fullName':'Second player','displayName':'Second player'})
 if '/teams/83' in url:
  data.update({'team':{'id':'83','displayName':'Fixture club','record':{'items':[]}}})
+if '/roster' in url:
+ data={'athletes':[{'id':str(i+1),'displayName':'Fixture player '+str(i+1),'position':{'displayName':'Forward'},'citizenship':'Fixtureland','headshot':{'href':'https://images.example/player.png'},'flag':{'href':'https://images.example/flag.png','alt':'Fixtureland'}} for i in range(200)]}
 print(json.dumps(data))
 ''')
             for helper in ('fetch_image.py','fetch_photo.py'):
                 (plugin/'lib'/helper).write_text('print("")\n')
             (work/'shell.qml').write_text('''
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import "plugin/qml/panels"
+import "plugin/qml/views/profile" as ProfileViews
 ShellRoot {
  id: test
  property int phase: 0
  property int ticks: 0
  FutBarPanel { id: panel; manageIpc: false }
+ function find(item,name) {
+  if(item.objectName===name)return item
+  for(var i=0;i<item.children.length;i++){var found=find(item.children[i],name);if(found)return found}
+  return null
+ }
+ function countNamed(item,name) {
+  var count=item.objectName===name?1:0
+  for(var i=0;i<item.children.length;i++)count+=countNamed(item.children[i],name)
+  return count
+ }
+ Window {visible:true;width:360;height:800
+  ProfileViews.FutClubOverviewTab {id:overview;root:panel;width:336}
+  ProfileViews.FutClubSquadTab {id:squad;root:panel;width:336}
+ }
  Timer {
   interval: 50; running: true; repeat: true
   onTriggered: {
@@ -130,6 +148,14 @@ ShellRoot {
     test.phase=2
    } else if (test.phase===2 && !panel.searchClubLoading && panel.selectedClubProfile && panel.selectedClubProfile.displayName === "Fixture club") {
     if (panel._clubFetchPending !== 0) { console.error("PROFILE_PENDING_FAILURE"); Qt.quit(); return }
+    if (panel.selectedClubProfile.rosterAll.length !== 40 || panel.selectedClubProfile.squadSize !== 200 || !panel.selectedClubProfile.rosterTruncated) {console.error("ROSTER_LIMIT_FAILURE",panel.selectedClubProfile.rosterAll.length,panel.selectedClubProfile.squadSize);Qt.quit();return}
+    panel.selectedClubProfile=Object.assign({},panel.selectedClubProfile,{form:"WLD".repeat(1000)})
+    if(overview.recentFormResults.length!==5) {console.error("FORM_LIMIT_FAILURE",overview.recentFormResults.length);Qt.quit();return}
+    var rosterRows=find(squad,"squadRosterRows")
+    var showMore=find(squad,"showMoreSquadPlayers")
+    if(!rosterRows || rosterRows.count!==20 || !showMore || !showMore.visible || countNamed(squad,"squadHeadshot")!==20 || countNamed(squad,"squadFlag")!==20) {console.error("ROSTER_PAGE_FAILURE",rosterRows && rosterRows.count,countNamed(squad,"squadHeadshot"),countNamed(squad,"squadFlag"));Qt.quit();return}
+    showMore.clicked()
+    if(rosterRows.count!==40 || showMore.visible || countNamed(squad,"squadHeadshot")!==40 || countNamed(squad,"squadFlag")!==40) {console.error("ROSTER_MORE_FAILURE",rosterRows.count,countNamed(squad,"squadHeadshot"),countNamed(squad,"squadFlag"));Qt.quit();return}
     if (!panel.spoilerGuardActive) { console.error("SPOILER_GUARD_FAILURE"); Qt.quit(); return }
     panel.spoilerSessionRevealed = true
     if (panel.spoilerGuardActive || !panel.antiSpoiler) { console.error("SPOILER_SESSION_FAILURE"); Qt.quit(); return }

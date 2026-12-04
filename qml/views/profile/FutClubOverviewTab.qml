@@ -13,6 +13,7 @@ Column {
   readonly property color fg: root ? root.contentForeground : Commons.Color.foreground
   readonly property color accentColor: root ? root.safeClubAccent(profile && profile.color ? profile.color : "", root.favoriteTeamAccent) : Commons.Color.accent
   readonly property string fontFam: root ? root.contentFontFamily : Style.font.family
+  readonly property var recentFormResults: profile && typeof profile.form === "string" ? profile.form.slice(-5).split("") : []
 
   function formattedGoalDiff(val) {
     if (val === undefined || val === null || val === "") return "0"
@@ -266,7 +267,7 @@ Column {
             spacing: Style.space(3)
 
             Repeater {
-              model: overviewTab.profile && overviewTab.profile.form ? overviewTab.profile.form.split("") : []
+              model: overviewTab.recentFormResults
               delegate: Rectangle {
                 required property var modelData
                 readonly property string code: String(modelData).toUpperCase()

@@ -34,6 +34,7 @@ Item {
   readonly property var searchClubFixturesRequest: internalSearchClubFixturesRequest
   readonly property var searchClubStandingsRequest: internalSearchClubStandingsRequest
   readonly property var searchClubRosterRequest: internalSearchClubRosterRequest
+  readonly property int maxClubRosterEntries: 40
 
   function parseClubScheduleEvent(ev, clubProfile, isCompleted) {
     var comp = ev && ev.competitions && ev.competitions[0] ? ev.competitions[0] : null
@@ -1452,8 +1453,9 @@ Item {
             var ageSum = 0, ageCount = 0
             var natSet = {}
 
-            for (var ai = 0; ai < aths.length; ai++) {
-              var a = aths[ai]
+            var rosterEntries = aths.slice(0, profileRequests.maxClubRosterEntries)
+            for (var ai = 0; ai < rosterEntries.length; ai++) {
+              var a = rosterEntries[ai]
               var nat = a.citizenship ? String(a.citizenship) : (a.flag && a.flag.alt ? String(a.flag.alt) : "")
               if (nat !== "") natSet[nat] = true
               var pName = a.position && a.position.displayName ? String(a.position.displayName) : (a.position && a.position.name ? String(a.position.name) : "Other")
@@ -1596,6 +1598,7 @@ Item {
             prof.rosterMidfielders = mids
             prof.rosterForwards = fwds
             prof.rosterAll = allList
+            prof.rosterTruncated = aths.length > profileRequests.maxClubRosterEntries
             if (topScorerStr !== "") {
               prof.topScorer = cleanTxt(topScorerStr)
               prof.topScorerId = topScorerId

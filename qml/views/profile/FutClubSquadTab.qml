@@ -13,6 +13,12 @@ Column {
   readonly property color fg: root ? root.contentForeground : Commons.Color.foreground
   readonly property color accentColor: root ? root.safeClubAccent(profile && profile.color ? profile.color : "", root.favoriteTeamAccent) : Commons.Color.accent
   readonly property string fontFam: root ? root.contentFontFamily : Style.font.family
+  readonly property int initialSquadRows: 20
+  readonly property int maxSquadRows: 40
+  property int visibleSquadCount: initialSquadRows
+  readonly property var displayedSquadList: currentSquadList ? currentSquadList.slice(0, Math.min(visibleSquadCount, maxSquadRows)) : []
+
+  onCurrentSquadListChanged: visibleSquadCount = initialSquadRows
 
   width: parent ? parent.width : 0
   spacing: Style.space(10)
@@ -83,6 +89,18 @@ Column {
     visible: !squadTab.currentSquadList || squadTab.currentSquadList.length === 0
   }
 
+  Text {
+    objectName: "rosterTruncatedNotice"
+    textFormat: Text.PlainText
+    width: parent.width
+    text: squadTab.profile ? ("Showing the first " + squadTab.maxSquadRows + " of " + squadTab.profile.squadSize + " players.") : ""
+    font.family: squadTab.fontFam
+    font.pixelSize: Style.font.caption - 1
+    color: Qt.darker(squadTab.fg, 1.4)
+    horizontalAlignment: Text.AlignHCenter
+    visible: !!(squadTab.profile && squadTab.profile.rosterTruncated)
+  }
+
   // Tabular Column Header matching FutStatsView & FutStandingsView
   Row {
     width: parent.width
@@ -104,7 +122,8 @@ Column {
     spacing: Style.space(2)
 
     Repeater {
-      model: squadTab.currentSquadList
+      objectName: "squadRosterRows"
+      model: squadTab.displayedSquadList
       delegate: Rectangle {
         required property var modelData
         required property int index
@@ -136,7 +155,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: Style.space(22)
             height: width
-            FutRemoteImage { anchors.fill: parent; remoteSource: modelData.headshot || ""; fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true }
+            FutRemoteImage { objectName: "squadHeadshot"; anchors.fill: parent; remoteSource: modelData.headshot || ""; fillMode: Image.PreserveAspectFit; mipmap: true; smooth: true }
             Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: ""; font.family: squadTab.fontFam; font.pixelSize: Style.space(12); color: Util.alpha(squadTab.fg, 0.25); visible: !modelData.headshot || String(modelData.headshot) === "" }
           }
 
@@ -152,7 +171,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: Style.space(60)
             spacing: Style.space(4)
-            FutRemoteImage { anchors.verticalCenter: parent.verticalCenter; width: Style.space(16); height: Style.space(11); remoteSource: modelData.flag || ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(80, 56); mipmap: true; smooth: true }
+            FutRemoteImage { objectName: "squadFlag"; anchors.verticalCenter: parent.verticalCenter; width: Style.space(16); height: Style.space(11); remoteSource: modelData.flag || ""; fillMode: Image.PreserveAspectFit; sourceSize: Qt.size(80, 56); mipmap: true; smooth: true }
             Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; width: parent.width - Style.space(20); text: modelData.country || ""; font.family: squadTab.fontFam; font.pixelSize: Style.font.caption - 2; color: Qt.darker(squadTab.fg, 1.5); elide: Text.ElideRight }
           }
 
@@ -193,5 +212,14 @@ Column {
         }
       }
     }
+  }
+
+  Button {
+    objectName: "showMoreSquadPlayers"
+    width: parent.width
+    visible: squadTab.displayedSquadList.length < squadTab.currentSquadList.length
+    text: "Show " + Math.min(squadTab.initialSquadRows, squadTab.currentSquadList.length - squadTab.displayedSquadList.length) + " more players"
+    Accessible.name: text
+    onClicked: squadTab.visibleSquadCount = Math.min(squadTab.maxSquadRows, squadTab.visibleSquadCount + squadTab.initialSquadRows)
   }
 }
